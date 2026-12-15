@@ -75,3 +75,69 @@ function orderFull_(user, orderId) {
 function apiGetOrder(token, p) {
   return orderFull_(requireUser_(token), p.order_id);
 }
+
+function apiListOrders(token, p) {
+  var u = requireUser_(token);
+  p = p || {};
+  var branch = branchScope_(u, p.branch_id);
+  var q = String(p.q || '').trim().toLowerCase();
+  var custs = {}, branches = {};
+  dbAll('Customers').forEach(function (c) { custs[c.customer_id] = c; });
+  dbAll('Branches').forEach(function (b) { branches[b.branch_id] = b; });
+  var out = [];
+  var rows = dbAll('Orders');
+  for (var i = rows.length - 1; i >= 0 && out.length < 100; i--) {
+    var o = rows[i];
+    if (branch && o.branch_id !== branch) continue;
+    if (p.status && o.status !== p.status) continue;
+    var c = custs[o.customer_id] || { nama: '-', no_wa: '' };
+    if (q && String(o.no_nota).toLowerCase().indexOf(q) < 0 && String(c.nama).toLowerCase().indexOf(q) < 0 &&
+      String(c.no_wa).indexOf(q.replace(/\D/g, '') || '#') < 0) continue;
+    var x = orderOut_(o);
+    x.customer_nama = c.nama;
+    x.customer_wa = String(c.no_wa);
+    x.branch_nama = (branches[o.branch_id] || {}).nama || '-';
+    out.push(x);
+  }
+  return out;
+}
+
+function markPaid_(orderId, metode, when) {
+  if (METODE.indexOf(metode) < 0) throw new Error('Pilih metode bayar');
+  return dbUpdate('Orders', orderId, { status_bayar: STATUS_BAYAR.LUNAS, metode_bayar: metode, tgl_bayar: when.toISOString() });
+}
+
+function apiUpdateStatus(token, p) {
+  var u = requireUser_(token);
+  return withLock(function () {
+    var o = dbFind('Orders', p.order_id);
+    if (!o) throw new Error('Order tidak ditemukan');
+    assertBranch_(u, o.branch_id);
+    var now = new Date();
+    var bayar = o.status_bayar;
+    if (p.to_status === 'DIAMBIL' && bayar !== STATUS_BAYAR.LUNAS && p.payment) {
+      if (METODE.indexOf(p.payment.metode_bayar) < 0) throw new Error('Pilih metode bayar');
+      bayar = STATUS_BAYAR.LUNAS;
+    }
+    var chk = canTransition(o.status, p.to_status, bayar);
+    if (!chk.ok) throw new Error(chk.reason);
+    if (bayar !== o.status_bayar) markPaid_(o.order_id, p.payment.metode_bayar, now);
+    var patch = { status: p.to_status };
+    if (p.to_status === 'SELESAI') patch.tgl_selesai = now.toISOString();
+    if (p.to_status === 'DIAMBIL') patch.tgl_diambil = now.toISOString();
+    var saved = dbUpdate('Orders', o.order_id, patch);
+    logStatus_(o.order_id, p.to_status, u.user_id, now);
+    return { order: orderOut_(saved) };
+  });
+}
+
+function apiPayOrder(token, p) {
+  var u = requireUser_(token);
+  return withLock(function () {
+    var o = dbFind('Orders', p.order_id);
+    if (!o) throw new Error('Order tidak ditemukan');
+    assertBranch_(u, o.branch_id);
+    if (o.status_bayar === STATUS_BAYAR.LUNAS) throw new Error('Order sudah lunas');
+    return orderOut_(markPaid_(o.order_id, p.metode_bayar, new Date()));
+  });
+}

@@ -18,7 +18,10 @@ function getActions_() {
     getOrder: apiGetOrder,
     receiptHtml: apiReceiptHtml,
     createPdf: apiCreatePdf,
-    waLink: apiWaLink
+    waLink: apiWaLink,
+    listOrders: apiListOrders,
+    updateStatus: apiUpdateStatus,
+    payOrder: apiPayOrder
   };
 }
 

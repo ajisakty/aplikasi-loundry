@@ -16,6 +16,7 @@
   <script src="js/views/master.js"></script>
   <script src="js/views/customers.js"></script>
   <script src="js/views/order-new.js"></script>
+  <script src="js/views/orders.js"></script>
   <!-- VIEW-SCRIPTS -->
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 </head>
@@ -75,6 +76,87 @@
 
       <main class="max-w-2xl mx-auto px-4 py-4">
         <!-- VIEWS -->
+
+        <!-- ============ DAFTAR ORDER ============ -->
+        <section x-show="$store.app.route === 'orders'" x-data="ordersView" class="space-y-3">
+          <h1 class="text-lg font-bold">Daftar Order</h1>
+          <div class="flex gap-1 overflow-x-auto bg-white rounded-xl p-1">
+            <template x-for="st in ['', 'DITERIMA', 'PROSES', 'SELESAI', 'DIAMBIL']" :key="st">
+              <button class="tabbtn" :class="status === st && 'active'" @click="status = st; load()" x-text="st ? LABEL[st] : 'Semua'"></button>
+            </template>
+          </div>
+          <div class="flex gap-2">
+            <input class="input flex-1" placeholder="Cari nota / nama / WA" x-model="q" @input="typed()">
+            <select x-show="$store.app.isOwner" class="input w-36" x-model="branch" @change="load()">
+              <option value="">Semua cabang</option>
+              <template x-for="b in $store.app.data.branches" :key="b.branch_id"><option :value="b.branch_id" x-text="b.nama"></option></template>
+            </select>
+          </div>
+          <template x-for="o in rows" :key="o.order_id">
+            <button class="card w-full text-left space-y-1" @click="open(o)">
+              <div class="flex items-center gap-2">
+                <div class="font-semibold flex-1 truncate" x-text="o.customer_nama"></div>
+                <div class="font-bold" x-text="$store.app.rupiah(o.total)"></div>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span class="flex-1 truncate" x-text="o.no_nota + ($store.app.isOwner ? ' · ' + o.branch_nama : '')"></span>
+                <span class="chip" :class="'pay-' + o.status_bayar" x-text="o.status_bayar === 'LUNAS' ? 'Lunas' : 'Belum'"></span>
+                <span class="chip" :class="'st-' + o.status" x-text="LABEL[o.status]"></span>
+              </div>
+              <div class="text-xs text-slate-500" x-text="'Masuk ' + $store.app.tgl(o.tgl_masuk) + ' · Est. ' + $store.app.tgl(o.estimasi_selesai)"></div>
+            </button>
+          </template>
+          <p x-show="!rows.length" class="text-center text-sm text-slate-500 py-6">Tidak ada order</p>
+
+          <!-- Detail -->
+          <div x-cloak x-show="detail" class="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
+            <template x-if="detail">
+              <div class="card w-full max-w-md m-0 sm:m-4 rounded-b-none sm:rounded-b-xl space-y-3 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-start gap-2">
+                  <div class="flex-1">
+                    <div class="font-bold" x-text="detail.order.no_nota"></div>
+                    <div class="text-sm" x-text="detail.customer.nama + ' · +' + detail.customer.no_wa"></div>
+                    <div class="text-xs text-slate-500" x-text="detail.branch.nama + ' · ' + detail.order.layanan + ' · kasir ' + detail.kasir"></div>
+                  </div>
+                  <button class="p-1 text-slate-500" @click="detail = null" aria-label="Tutup">✕</button>
+                </div>
+                <div class="flex gap-2">
+                  <span class="chip" :class="'st-' + detail.order.status" x-text="LABEL[detail.order.status]"></span>
+                  <span class="chip" :class="'pay-' + detail.order.status_bayar" x-text="detail.order.status_bayar === 'LUNAS' ? 'Lunas ' + (detail.order.metode_bayar || '') : 'Belum lunas'"></span>
+                </div>
+                <div class="text-sm divide-y divide-slate-100">
+                  <template x-for="i in detail.items" :key="i.order_item_id">
+                    <div class="flex justify-between py-1.5 gap-2"><span><span x-text="i.nama_item"></span> <span class="text-slate-500" x-text="itemText(i)"></span></span><span x-text="$store.app.rupiah(i.subtotal)"></span></div>
+                  </template>
+                  <div class="flex justify-between py-1.5 text-green-700" x-show="detail.order.diskon_rp > 0"><span>Diskon member</span><span x-text="'-' + $store.app.rupiah(detail.order.diskon_rp)"></span></div>
+                  <div class="flex justify-between py-1.5 font-bold"><span>Total</span><span x-text="$store.app.rupiah(detail.order.total)"></span></div>
+                </div>
+                <div class="text-xs text-slate-500" x-show="detail.order.catatan" x-text="'Catatan: ' + detail.order.catatan"></div>
+
+                <template x-if="detail.order.status_bayar !== 'LUNAS'">
+                  <div class="space-y-2">
+                    <div class="label">Metode bayar</div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <template x-for="m in ['TUNAI', 'TRANSFER', 'QRIS']" :key="m">
+                        <button class="btn text-sm" :class="metode === m ? 'btn-primary' : 'btn-ghost'" @click="metode = m" x-text="m"></button>
+                      </template>
+                    </div>
+                    <button x-show="!needsPay()" class="btn btn-ghost w-full" @click="pay()">Catat pembayaran saja</button>
+                  </div>
+                </template>
+
+                <button x-show="next(detail.order)" class="btn btn-primary w-full"
+                        @click="advance()" x-text="'Tandai ' + LABEL[next(detail.order)] + (needsPay() ? ' & bayar' : '')"></button>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <button class="btn btn-ghost text-sm" @click="$store.app.printReceipt(detail.order.order_id)">🖨️ Cetak</button>
+                  <button class="btn btn-ghost text-sm" @click="$store.app.openPdf(detail.order.order_id)">📄 PDF</button>
+                  <button class="btn btn-green text-sm" :class="justUpdated && 'ring-4 ring-green-300'" @click="$store.app.sendWa(detail.order.order_id, detail.order.status)">💬 WA</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
 
         <!-- ============ ORDER BARU ============ -->
         <section x-show="$store.app.route === 'order'" x-data="orderNewView" class="space-y-3">
