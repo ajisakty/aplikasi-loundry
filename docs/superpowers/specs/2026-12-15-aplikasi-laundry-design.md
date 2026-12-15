@@ -26,7 +26,7 @@ Sukses = kasir bisa input order dan cetak/kirim nota dari HP dalam < 1 menit; ow
 - Nomor nota dobel ketika dua kasir input bersamaan.
 
 ## Keputusan yang sudah diambil user
-- Pendekatan: **SPA di Apps Script** (satu web app, satu halaman, `google.script.run`).
+- Pendekatan: **frontend di GitHub Pages** (`github.com/ajisakty/aplikasi-loundry`) + **Apps Script sebagai JSON API**.
 - Perangkat utama: **HP**.
 - Pembayaran: Lunas di awal / Bayar saat ambil; metode Tunai / Transfer / QRIS.
 - Member: diskon % tetap (diatur owner).
@@ -34,13 +34,14 @@ Sukses = kasir bisa input order dan cetak/kirim nota dari HP dalam < 1 menit; ow
 - WA: karena otomatis butuh API berbayar → pakai link `wa.me/62…` dengan pesan terisi.
 
 ## Approaches yang dipertimbangkan
-1. **SPA di Apps Script (dipilih)** — satu deploy, tidak reload antar menu (cepat di HP). Kekurangan: banner Google & URL panjang (atasi dengan shortcut home screen).
+1. SPA di Apps Script — satu deploy, tidak reload antar menu. Kekurangan: banner Google & URL panjang. (Awalnya dipilih, diganti pada 2026-12-15.)
 2. Multi-halaman Apps Script — paling sederhana tapi reload 2–4 dtk tiap menu; lambat untuk kasir.
-3. Frontend terpisah (GitHub Pages) + Apps Script sebagai API — UI paling bersih/PWA, tapi dua deploy, CORS, lebih rumit dirawat.
+3. **Frontend di GitHub Pages + Apps Script sebagai API (dipilih)** — UI bersih tanpa banner, URL pendek, bisa dipasang di home screen (PWA manifest). Konsekuensi: dua deploy (Pages otomatis via GitHub Actions, API via clasp), CORS diatasi dengan request `POST` ber-`Content-Type: text/plain`, repo harus public (data tetap di Sheets, bukan di repo).
 
 ## Arsitektur
-- **Frontend**: `Index.html` + partial (`Css.html`, `App.js.html`, view per menu) via `HtmlService.createTemplateFromFile` + `include()`. Alpine.js + Tailwind CSS dari CDN (versi dikunci). Mobile-first, navigasi bawah (Order, Pelanggan, Monitoring, Dashboard, Master*). *Master hanya owner.
-- **Backend (.gs)**:
+- **Frontend (`web/`, GitHub Pages)**: `index.html` statis + `js/` + `css/`, Alpine.js + Tailwind CSS dari CDN (versi dikunci). Mobile-first, navigasi bawah (Order, Pelanggan, Monitoring, Dashboard, Master*). *Master hanya owner. URL API di `web/js/config.js`. Token sesi disimpan di `localStorage`. Deploy otomatis lewat `.github/workflows/pages.yml` saat push ke `main`.
+- **API (`api/`, Apps Script via clasp)**: satu web app (`executeAs: USER_DEPLOYING`, `access: ANYONE_ANONYMOUS`). `doPost(e)` membaca JSON `{action, token, payload}`, memanggil handler dari tabel `ACTIONS`, mengembalikan JSON `{ok:true, data}` atau `{ok:false, error}`. Tidak ada `google.script.run`. Struk HTML dibuat di server (satu sumber untuk cetak dan PDF) lalu ditampilkan frontend di iframe untuk dicetak.
+- **Backend (`api/*.js`)**:
   - `Db.gs` — repositori generik per sheet (baca header → objek, insert, update by id), `LockService` untuk tulis & nomor nota, `CacheService` untuk master data.
   - `Auth.gs` — login username/password (hash SHA-256 + salt), token sesi di CacheService (TTL 8 jam), `requireUser(token, roles)` dipanggil di **setiap** fungsi publik; kasir dipaksa ke `branch_id` miliknya.
   - `Master.gs` — CRUD cabang, user, kategori, barang, setting (OWNER).
@@ -50,7 +51,7 @@ Sukses = kasir bisa input order dan cetak/kirim nota dari HP dalam < 1 menit; ow
   - `Invoice.gs` — render HTML struk; buat PDF (`getAs('application/pdf')`) ke folder Drive per bulan, link "siapa pun dengan link dapat melihat".
   - `Notify.gs` — builder pesan WA + link `wa.me`; antarmuka `sendNotification(order, event)` agar nanti bisa diganti API berbayar (Fonnte/WA Cloud API).
 - **Setup**: fungsi `setup()` sekali jalan membuat semua sheet + header + user owner awal.
-- **Pengembangan**: kode disimpan di folder ini dan di-push dengan **clasp** (butuh Node.js) agar ada versi lokal.
+- **Pengembangan**: kode API di-push dengan **clasp** (rootDir `api/`); frontend di-push ke GitHub. Logika murni (harga, nota, status, pesan WA, agregasi) dites di Node (`node --test`).
 
 ## Skema Spreadsheet (satu sheet per tabel, baris 1 = header)
 | Sheet | Kolom |
