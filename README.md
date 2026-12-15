@@ -52,6 +52,10 @@ npm test
 3. Di aplikasi: tombol **Cetak** membuka struk lalu dialog cetak → pilih printer RawBT.
 4. Izinkan pop-up untuk situs ini jika diminta.
 
+## PDF nota
+- **Online (Google):** tombol **📄 PDF** membuat file PDF struk di Google Drive (folder `Nota Laundry/YYYY-MM/`, atau folder dari Setting → ID folder Google Drive), bisa dibuka siapa pun yang punya link, lalu membukanya di tab baru. Link yang sama ikut terkirim di pesan WhatsApp. Setelah order dibayar, PDF dibuat ulang agar tertulis LUNAS.
+- **Lokal (`npm run dev`):** tidak ada Google Drive, jadi tombol PDF membuka halaman struk dari server lokal (`/dev-files/...`) dengan isi yang sama. Untuk mendapat file PDF: Print → Save as PDF.
+
 ## Kirim WhatsApp
 Tombol **Kirim WA** membuka WhatsApp dengan pesan yang sudah terisi (status, total, link PDF nota). Kasir tinggal menekan kirim. Pengiriman otomatis tanpa kasir butuh API berbayar (mis. Fonnte / WhatsApp Cloud API); pesan dibuat di `api/Notify.js` sehingga mudah dihubungkan nanti.
 

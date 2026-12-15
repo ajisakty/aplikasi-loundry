@@ -93,7 +93,7 @@ function makeGlobals() {
     return {
       getFoldersByName: () => ({ hasNext: () => false }),
       createFolder: () => folder(),
-      createFile: blob => { const f = { id: 'f' + files.length, setSharing() {}, getUrl: () => 'https://drive.example/' + f.id, blob }; files.push(f); return f; }
+      createFile: blob => { const f = { id: 'f' + files.length, setSharing() {}, getUrl: () => '/dev-files/' + f.id, blob }; files.push(f); return f; }
     };
   }
 }
