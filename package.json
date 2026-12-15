@@ -1,0 +1,8 @@
+{
+  "name": "aplikasi-laundry",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/",
+    "dev": "node dev/server.js"
+  }
+}

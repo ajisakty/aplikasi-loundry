@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0284c7">
+  <title>Aplikasi Laundry</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/views/login.js"></script>
+  <script src="js/views/master.js"></script>
+  <script src="js/views/customers.js"></script>
+  <script src="js/views/order-new.js"></script>
+  <script src="js/views/orders.js"></script>
+  <script src="js/views/monitoring.js"></script>
+  <!-- VIEW-SCRIPTS -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</head>
+<body class="text-slate-800 antialiased" x-data>
+
+  <!-- Indikator loading -->
+  <div x-cloak x-show="$store.app.busy > 0" class="fixed top-0 inset-x-0 h-1 z-50 bg-sky-200 overflow-hidden">
+    <div class="h-full w-1/3 bg-sky-600 animate-pulse"></div>
+  </div>
+
+  <!-- Toast -->
+  <div x-cloak x-show="$store.app.toastMsg" x-transition
+       class="fixed bottom-20 inset-x-4 z-50 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg"
+       :class="$store.app.toastErr ? 'bg-red-600' : 'bg-slate-900'" x-text="$store.app.toastMsg"></div>
+
+  <!-- ============ LOGIN ============ -->
+  <template x-if="!$store.app.user">
+    <main class="min-h-screen flex items-center justify-center px-4" x-data="loginView">
+      <form class="card w-full max-w-sm space-y-4" @submit.prevent="submit">
+        <div class="text-center">
+          <img src="icon.svg" alt="" class="w-14 h-14 mx-auto mb-2">
+          <h1 class="text-xl font-bold">Aplikasi Laundry</h1>
+          <p class="text-sm text-slate-500">Masuk untuk melanjutkan</p>
+        </div>
+        <div><label class="label">Username</label><input class="input" x-model="username" autocomplete="username" autocapitalize="none" required></div>
+        <div><label class="label">Password</label><input class="input" type="password" x-model="password" autocomplete="current-password" required></div>
+        <p x-show="error" class="text-sm text-red-600 font-semibold" x-text="error"></p>
+        <button class="btn btn-primary w-full" :disabled="$store.app.busy > 0">Masuk</button>
+      </form>
+    </main>
+  </template>
+
+  <!-- ============ APLIKASI ============ -->
+  <template x-if="$store.app.user">
+    <div class="min-h-screen pb-20">
+      <header class="sticky top-0 z-30 bg-sky-700 text-white px-4 py-3 flex items-center gap-3 shadow">
+        <div class="flex-1 min-w-0">
+          <div class="font-bold truncate" x-text="$store.app.data.settings.nama_usaha || 'Laundry'"></div>
+          <div class="text-xs text-sky-100 truncate">
+            <span x-text="$store.app.user.nama"></span> ·
+            <span x-text="$store.app.isOwner ? 'Owner' : $store.app.branchName($store.app.user.branch_id)"></span>
+          </div>
+        </div>
+        <button x-show="$store.app.isOwner" @click="$store.app.go('master')" class="p-2 rounded-lg hover:bg-sky-600" aria-label="Master data">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.6-1 3.4.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c1 1.6-.8 3.4-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.6 1-3.4-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-1-1.6.8-3.4 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <div x-data="{ m: false }" class="relative">
+          <button @click="m = !m" class="p-2 rounded-lg hover:bg-sky-600" aria-label="Menu akun">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </button>
+          <div x-cloak x-show="m" @click.outside="m = false" class="absolute right-0 mt-2 w-48 bg-white text-slate-800 rounded-xl shadow-lg overflow-hidden">
+            <button class="w-full text-left px-4 py-3 hover:bg-slate-100" @click="m = false; $dispatch('open-password')">Ganti password</button>
+            <button class="w-full text-left px-4 py-3 hover:bg-slate-100 text-red-600" @click="$store.app.logout()">Keluar</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="max-w-2xl mx-auto px-4 py-4">
+        <!-- VIEWS -->
+
+        <!-- ============ MONITORING TERLAMBAT ============ -->
+        <section x-show="$store.app.route === 'monitoring'" x-data="monitoringView" class="space-y-3">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold flex-1">Belum Diambil</h1>
+            <select x-show="$store.app.isOwner" class="input w-40" x-model="branch" @change="load()">
+              <option value="">Semua cabang</option>
+              <template x-for="b in $store.app.data.branches" :key="b.branch_id"><option :value="b.branch_id" x-text="b.nama"></option></template>
+            </select>
+          </div>
+          <p class="text-sm text-slate-500">Cucian berstatus Selesai lebih dari <b x-text="$store.app.data.settings.batas_hari_terlambat"></b> hari dan belum diambil.</p>
+          <template x-for="r in rows" :key="r.order.order_id">
+            <div class="card space-y-2 border-l-4" :class="r.hari_terlambat > 14 ? 'border-red-600' : 'border-amber-500'">
+              <div class="flex items-center gap-2">
+                <button class="flex-1 text-left min-w-0" @click="openOrder(r.order)">
+                  <div class="font-semibold truncate" x-text="r.order.customer_nama"></div>
+                  <div class="text-xs text-slate-500 truncate" x-text="r.order.no_nota + ($store.app.isOwner ? ' · ' + r.order.branch_nama : '') + ' · ' + $store.app.rupiah(r.order.total)"></div>
+                </button>
+                <div class="text-right">
+                  <div class="text-xl font-bold" :class="r.hari_terlambat > 14 ? 'text-red-600' : 'text-amber-600'" x-text="r.hari_terlambat"></div>
+                  <div class="text-[10px] text-slate-500 -mt-1">hari</div>
+                </div>
+              </div>
+              <button class="btn btn-green w-full text-sm" @click="$store.app.sendWa(r.order.order_id, 'PENGINGAT')">💬 Kirim pengingat WA</button>
+            </div>
+          </template>
+          <div x-show="!rows.length" class="card text-center text-sm text-slate-500 py-8">Tidak ada cucian yang terlambat diambil 🎉</div>
+        </section>
+
+        <!-- ============ DASHBOARD ============ -->
+        <section x-show="$store.app.route === 'dashboard'" x-data="dashboardView" class="space-y-3">
+          <h1 class="text-lg font-bold">Dashboard</h1>
+          <div class="card grid grid-cols-2 gap-2">
+            <div x-show="$store.app.isOwner" class="col-span-2"><label class="label">Cabang</label>
+              <select class="input" x-model="branch" @change="load()">
+                <option value="">Semua cabang</option>
+                <template x-for="b in $store.app.data.branches" :key="b.branch_id"><option :value="b.branch_id" x-text="b.nama"></option></template>
+              </select></div>
+            <div><label class="label">Dari</label><input type="date" class="input" x-model="from" @change="load()"></div>
+            <div><label class="label">Sampai</label><input type="date" class="input" x-model="to" @change="load()"></div>
+          </div>
+          <template x-if="d">
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="card"><div class="text-xs text-slate-500">Omzet hari ini</div><div class="text-lg font-bold" x-text="$store.app.rupiah(d.omzet_hari_ini)"></div></div>
+                <div class="card"><div class="text-xs text-slate-500">Omzet periode</div><div class="text-lg font-bold" x-text="$store.app.rupiah(d.omzet_periode)"></div></div>
+                <div class="card"><div class="text-xs text-slate-500">Belum lunas</div><div class="text-lg font-bold text-red-600" x-text="$store.app.rupiah(d.belum_lunas.nominal)"></div><div class="text-xs text-slate-500" x-text="d.belum_lunas.jumlah + ' order'"></div></div>
+                <button class="card text-left" @click="$store.app.go('monitoring')"><div class="text-xs text-slate-500">Terlambat diambil</div><div class="text-lg font-bold text-amber-600" x-text="d.terlambat + ' order'"></div><div class="text-xs text-sky-700">Lihat →</div></button>
+              </div>
+              <div class="card">
+                <div class="font-semibold mb-2">Order masuk periode ini: <span x-text="d.jumlah_order"></span></div>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                  <template x-for="st in ['DITERIMA', 'PROSES', 'SELESAI', 'DIAMBIL']" :key="st">
+                    <div class="rounded-lg py-2" :class="'st-' + st"><div class="text-lg font-bold" x-text="d.per_status[st]"></div><div class="text-[11px]" x-text="{DITERIMA:'Diterima',PROSES:'Proses',SELESAI:'Selesai',DIAMBIL:'Diambil'}[st]"></div></div>
+                  </template>
+                </div>
+              </div>
+              <div class="card">
+                <div class="font-semibold mb-2">Omzet harian</div>
+                <div class="overflow-x-auto">
+                  <div class="flex items-end gap-1 h-40" :style="'min-width:' + (d.harian.length * 18) + 'px'">
+                    <template x-for="h in d.harian" :key="h.tanggal">
+                      <div class="flex-1 flex flex-col items-center justify-end h-full min-w-[14px]" :title="h.tanggal + ': ' + $store.app.rupiah(h.omzet)">
+                        <div class="text-[9px] text-slate-500" x-show="h.omzet > 0" x-text="short(h.omzet)"></div>
+                        <div class="w-full rounded-t bg-sky-500" :style="'height:' + Math.max(2, h.omzet / maxOmzet * 100) + '%'"></div>
+                        <div class="text-[9px] text-slate-500 mt-1" x-text="h.tanggal.slice(8)"></div>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <!-- ============ DAFTAR ORDER ============ -->
+        <section x-show="$store.app.route === 'orders'" x-data="ordersView" class="space-y-3">
+          <h1 class="text-lg font-bold">Daftar Order</h1>
+          <div class="flex gap-1 overflow-x-auto bg-white rounded-xl p-1">
+            <template x-for="st in ['', 'DITERIMA', 'PROSES', 'SELESAI', 'DIAMBIL']" :key="st">
+              <button class="tabbtn" :class="status === st && 'active'" @click="status = st; load()" x-text="st ? LABEL[st] : 'Semua'"></button>
+            </template>
+          </div>
+          <div class="flex gap-2">
+            <input class="input flex-1" placeholder="Cari nota / nama / WA" x-model="q" @input="typed()">
+            <select x-show="$store.app.isOwner" class="input w-36" x-model="branch" @change="load()">
+              <option value="">Semua cabang</option>
+              <template x-for="b in $store.app.data.branches" :key="b.branch_id"><option :value="b.branch_id" x-text="b.nama"></option></template>
+            </select>
+          </div>
+          <template x-for="o in rows" :key="o.order_id">
+            <button class="card w-full text-left space-y-1" @click="open(o)">
+              <div class="flex items-center gap-2">
+                <div class="font-semibold flex-1 truncate" x-text="o.customer_nama"></div>
+                <div class="font-bold" x-text="$store.app.rupiah(o.total)"></div>
+              </div>
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span class="flex-1 truncate" x-text="o.no_nota + ($store.app.isOwner ? ' · ' + o.branch_nama : '')"></span>
+                <span class="chip" :class="'pay-' + o.status_bayar" x-text="o.status_bayar === 'LUNAS' ? 'Lunas' : 'Belum'"></span>
+                <span class="chip" :class="'st-' + o.status" x-text="LABEL[o.status]"></span>
+              </div>
+              <div class="text-xs text-slate-500" x-text="'Masuk ' + $store.app.tgl(o.tgl_masuk) + ' · Est. ' + $store.app.tgl(o.estimasi_selesai)"></div>
+            </button>
+          </template>
+          <p x-show="!rows.length" class="text-center text-sm text-slate-500 py-6">Tidak ada order</p>
+
+          <!-- Detail -->
+          <div x-cloak x-show="detail" class="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
+            <template x-if="detail">
+              <div class="card w-full max-w-md m-0 sm:m-4 rounded-b-none sm:rounded-b-xl space-y-3 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-start gap-2">
+                  <div class="flex-1">
+                    <div class="font-bold" x-text="detail.order.no_nota"></div>
+                    <div class="text-sm" x-text="detail.customer.nama + ' · +' + detail.customer.no_wa"></div>
+                    <div class="text-xs text-slate-500" x-text="detail.branch.nama + ' · ' + detail.order.layanan + ' · kasir ' + detail.kasir"></div>
+                  </div>
+                  <button class="p-1 text-slate-500" @click="detail = null" aria-label="Tutup">✕</button>
+                </div>
+                <div class="flex gap-2">
+                  <span class="chip" :class="'st-' + detail.order.status" x-text="LABEL[detail.order.status]"></span>
+                  <span class="chip" :class="'pay-' + detail.order.status_bayar" x-text="detail.order.status_bayar === 'LUNAS' ? 'Lunas ' + (detail.order.metode_bayar || '') : 'Belum lunas'"></span>
+                </div>
+                <div class="text-sm divide-y divide-slate-100">
+                  <template x-for="i in detail.items" :key="i.order_item_id">
+                    <div class="flex justify-between py-1.5 gap-2"><span><span x-text="i.nama_item"></span> <span class="text-slate-500" x-text="itemText(i)"></span></span><span x-text="$store.app.rupiah(i.subtotal)"></span></div>
+                  </template>
+                  <div class="flex justify-between py-1.5 text-green-700" x-show="detail.order.diskon_rp > 0"><span>Diskon member</span><span x-text="'-' + $store.app.rupiah(detail.order.diskon_rp)"></span></div>
+                  <div class="flex justify-between py-1.5 font-bold"><span>Total</span><span x-text="$store.app.rupiah(detail.order.total)"></span></div>
+                </div>
+                <div class="text-xs text-slate-500" x-show="detail.order.catatan" x-text="'Catatan: ' + detail.order.catatan"></div>
+
+                <template x-if="detail.order.status_bayar !== 'LUNAS'">
+                  <div class="space-y-2">
+                    <div class="label">Metode bayar</div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <template x-for="m in ['TUNAI', 'TRANSFER', 'QRIS']" :key="m">
+                        <button class="btn text-sm" :class="metode === m ? 'btn-primary' : 'btn-ghost'" @click="metode = m" x-text="m"></button>
+                      </template>
+                    </div>
+                    <button x-show="!needsPay()" class="btn btn-ghost w-full" @click="pay()">Catat pembayaran saja</button>
+                  </div>
+                </template>
+
+                <button x-show="next(detail.order)" class="btn btn-primary w-full"
+                        @click="advance()" x-text="'Tandai ' + LABEL[next(detail.order)] + (needsPay() ? ' & bayar' : '')"></button>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <button class="btn btn-ghost text-sm" @click="$store.app.printReceipt(detail.order.order_id)">🖨️ Cetak</button>
+                  <button class="btn btn-ghost text-sm" @click="$store.app.openPdf(detail.order.order_id)">📄 PDF</button>
+                  <button class="btn btn-green text-sm" :class="justUpdated && 'ring-4 ring-green-300'" @click="$store.app.sendWa(detail.order.order_id, detail.order.status)">💬 WA</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <!-- ============ ORDER BARU ============ -->
+        <section x-show="$store.app.route === 'order'" x-data="orderNewView" class="space-y-3">
+
+          <!-- Hasil: nota tersimpan -->
+          <template x-if="done">
+            <div class="card text-center space-y-3">
+              <div class="w-14 h-14 mx-auto rounded-full bg-green-100 text-green-700 flex items-center justify-center">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+              </div>
+              <div>
+                <div class="text-sm text-slate-500">Order tersimpan</div>
+                <div class="text-lg font-bold" x-text="done.no_nota"></div>
+                <div class="text-sm" x-text="done.customer.nama"></div>
+                <div class="text-2xl font-bold mt-1" x-text="$store.app.rupiah(done.total)"></div>
+                <span class="chip" :class="'pay-' + done.status_bayar" x-text="done.status_bayar === 'LUNAS' ? 'Lunas' : 'Belum lunas'"></span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button class="btn btn-ghost flex-col text-xs" @click="$store.app.printReceipt(done.order_id)">🖨️<span>Cetak</span></button>
+                <button class="btn btn-ghost flex-col text-xs" @click="$store.app.openPdf(done.order_id)">📄<span>PDF</span></button>
+                <button class="btn btn-green flex-col text-xs" @click="$store.app.sendWa(done.order_id, 'DITERIMA')">💬<span>Kirim WA</span></button>
+              </div>
+              <button class="btn btn-primary w-full" @click="reset()">Order baru</button>
+            </div>
+          </template>
+
+          <template x-if="!done">
+            <div class="space-y-3">
+              <h1 class="text-lg font-bold">Order Baru</h1>
+
+              <!-- Cabang (owner) -->
+              <div x-show="$store.app.isOwner" class="card">
+                <label class="label">Cabang</label>
+                <select class="input" x-model="branch_id">
+                  <template x-for="b in $store.app.data.branches" :key="b.branch_id"><option :value="b.branch_id" x-text="b.nama" :selected="b.branch_id === branch_id"></option></template>
+                </select>
+              </div>
+
+              <!-- 1. Pelanggan -->
+              <div class="card space-y-2">
+                <div class="font-bold">1. Pelanggan</div>
+                <template x-if="customer">
+                  <div class="flex items-center gap-3 bg-sky-50 rounded-lg p-3">
+                    <div class="flex-1 min-w-0">
+                      <div class="font-semibold truncate" x-text="customer.nama"></div>
+                      <div class="text-xs text-slate-500" x-text="'+' + customer.no_wa"></div>
+                    </div>
+                    <span x-show="customer.is_member" class="chip bg-amber-100 text-amber-800">Member</span>
+                    <button class="text-sm text-sky-700 font-semibold" @click="customer = null">Ganti</button>
+                  </div>
+                </template>
+                <template x-if="!customer && !newCust">
+                  <div class="space-y-2">
+                    <input class="input" placeholder="Cari nama / nomor WA" x-model="q" @input="typed()">
+                    <template x-for="c in results" :key="c.customer_id">
+                      <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 border border-slate-200" @click="pick(c)">
+                        <span class="font-semibold" x-text="c.nama"></span> <span class="text-xs text-slate-500" x-text="'+' + c.no_wa"></span>
+                        <span x-show="c.is_member" class="chip bg-amber-100 text-amber-800 ml-1">Member</span>
+                      </button>
+                    </template>
+                    <button class="btn btn-ghost w-full" @click="newCust = { nama: q.replace(/[0-9+\- ]/g, '').trim(), no_wa: q.replace(/[^0-9+]/g, ''), alamat: '' }">+ Pelanggan baru</button>
+                  </div>
+                </template>
+                <template x-if="!customer && newCust">
+                  <form class="space-y-2" @submit.prevent="addCustomer()">
+                    <input class="input" placeholder="Nama" x-model="newCust.nama" required>
+                    <input class="input" placeholder="Nomor WA (08...)" inputmode="tel" x-model="newCust.no_wa" required>
+                    <input class="input" placeholder="Alamat (opsional)" x-model="newCust.alamat">
+                    <div class="flex gap-2"><button type="button" class="btn btn-ghost flex-1" @click="newCust = null">Batal</button><button class="btn btn-primary flex-1">Simpan pelanggan</button></div>
+                  </form>
+                </template>
+              </div>
+
+              <!-- 2. Layanan & barang -->
+              <div class="card space-y-3">
+                <div class="font-bold">2. Layanan & barang</div>
+                <div class="flex gap-1 bg-slate-100 rounded-xl p-1">
+                  <button class="tabbtn" :class="layanan === 'STANDAR' && 'active'" @click="layanan = 'STANDAR'">Standar</button>
+                  <button class="tabbtn" :class="layanan === 'EXPRESS' && 'active'" @click="layanan = 'EXPRESS'">Express</button>
+                </div>
+                <div class="flex gap-2 overflow-x-auto pb-1">
+                  <button class="chip px-3 py-1.5 text-sm" :class="!cat ? 'bg-sky-600 text-white' : 'bg-slate-100'" @click="cat = ''">Semua</button>
+                  <template x-for="c in $store.app.data.categories.filter(c => c.aktif === true || String(c.aktif).toUpperCase() === 'TRUE')" :key="c.category_id">
+                    <button class="chip px-3 py-1.5 text-sm whitespace-nowrap" :class="cat === c.category_id ? 'bg-sky-600 text-white' : 'bg-slate-100'" @click="cat = c.category_id" x-text="c.nama"></button>
+                  </template>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <template x-for="it in items()" :key="it.item_id">
+                    <button class="text-left border border-slate-200 rounded-lg p-2 hover:border-sky-500 active:bg-sky-50" @click="addLine(it)">
+                      <div class="font-semibold text-sm leading-tight" x-text="it.nama"></div>
+                      <div class="text-xs text-slate-500" x-text="$store.app.rupiah(harga(it)) + ' / ' + unit(it)"></div>
+                    </button>
+                  </template>
+                </div>
+                <p x-show="!items().length" class="text-sm text-slate-500">Belum ada barang. Owner menambahkannya di Master Data.</p>
+
+                <template x-for="(l, i) in lines" :key="l.key">
+                  <div class="border border-sky-200 bg-sky-50/50 rounded-lg p-3 space-y-2">
+                    <div class="flex items-center gap-2">
+                      <div class="flex-1 font-semibold text-sm" x-text="l.item.nama"></div>
+                      <button class="text-red-600 text-sm font-semibold" @click="lines.splice(i, 1)">Hapus</button>
+                    </div>
+                    <template x-if="l.item.satuan === 'METER'">
+                      <div class="grid grid-cols-2 gap-2">
+                        <div><label class="label">Panjang (m)</label><input class="input" :class="!(qtyOf(l) > 0) && 'border-red-400'" inputmode="decimal" placeholder="mis. 2" x-model="l.panjang"></div>
+                        <div><label class="label">Lebar (m)</label><input class="input" :class="!(qtyOf(l) > 0) && 'border-red-400'" inputmode="decimal" placeholder="mis. 1,5" x-model="l.lebar"></div>
+                      </div>
+                    </template>
+                    <template x-if="l.item.satuan !== 'METER'">
+                      <div><label class="label" x-text="l.item.satuan === 'KG' ? 'Berat (kg)' : 'Jumlah (pcs)'"></label><input class="input" :class="!(qtyOf(l) > 0) && 'border-red-400'" inputmode="decimal" :placeholder="l.item.satuan === 'KG' ? 'mis. 2,5' : 'mis. 1'" x-model="l.qty"></div>
+                    </template>
+                    <div class="text-right text-sm"><span class="text-slate-500" x-text="$store.app.rupiah(harga(l.item)) + ' × ' + qtyOf(l) + ' ' + unit(l.item) + ' = '"></span><b x-text="$store.app.rupiah(lineTotal(l))"></b></div>
+                  </div>
+                </template>
+              </div>
+
+              <!-- 3. Pembayaran -->
+              <div class="card space-y-3">
+                <div class="font-bold">3. Ringkasan & pembayaran</div>
+                <div class="text-sm space-y-1">
+                  <div class="flex justify-between"><span>Subtotal</span><span x-text="$store.app.rupiah(subtotal)"></span></div>
+                  <div class="flex justify-between text-green-700" x-show="diskon > 0"><span x-text="'Diskon member ' + diskonPersen + '%'"></span><span x-text="'-' + $store.app.rupiah(diskon)"></span></div>
+                  <div class="flex justify-between text-lg font-bold"><span>Total</span><span x-text="$store.app.rupiah(total)"></span></div>
+                </div>
+                <div><label class="label">Catatan (opsional)</label><input class="input" x-model="catatan" placeholder="Mis. noda di kerah"></div>
+                <div class="flex gap-1 bg-slate-100 rounded-xl p-1">
+                  <button class="tabbtn" :class="!bayar_sekarang && 'active'" @click="bayar_sekarang = false">Bayar saat ambil</button>
+                  <button class="tabbtn" :class="bayar_sekarang && 'active'" @click="bayar_sekarang = true">Lunas sekarang</button>
+                </div>
+                <div x-show="bayar_sekarang" class="grid grid-cols-3 gap-2">
+                  <template x-for="m in ['TUNAI', 'TRANSFER', 'QRIS']" :key="m">
+                    <button class="btn text-sm" :class="metode_bayar === m ? 'btn-primary' : 'btn-ghost'" @click="metode_bayar = m" x-text="m"></button>
+                  </template>
+                </div>
+                <div x-show="missing.length" class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+                  <div class="font-semibold mb-1">Lengkapi dulu sebelum menyimpan:</div>
+                  <ul class="list-disc pl-5 space-y-0.5"><template x-for="m in missing" :key="m"><li x-text="m"></li></template></ul>
+                </div>
+                <button class="btn btn-primary w-full text-base" :disabled="!valid || $store.app.busy > 0" @click="submit()">Simpan order</button>
+              </div>
+            </div>
+          </template>
+        </section>
+
+        <!-- ============ PELANGGAN ============ -->
+        <section x-show="$store.app.route === 'customers'" x-data="customersView" class="space-y-3">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold flex-1">Pelanggan</h1>
+            <button class="btn btn-primary" @click="add()">+ Tambah</button>
+          </div>
+          <input class="input" placeholder="Cari nama atau nomor WA" x-model="q" @input="typed()">
+          <template x-for="c in rows" :key="c.customer_id">
+            <button class="card w-full text-left flex items-center gap-3" @click="edit(c)">
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold truncate" x-text="c.nama"></div>
+                <div class="text-xs text-slate-500 truncate" x-text="'+' + c.no_wa + (c.alamat ? ' · ' + c.alamat : '')"></div>
+              </div>
+              <span x-show="c.is_member" class="chip bg-amber-100 text-amber-800">Member</span>
+            </button>
+          </template>
+          <p x-show="!rows.length" class="text-center text-sm text-slate-500 py-6">Tidak ada pelanggan</p>
+
+          <div x-cloak x-show="form" class="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
+            <template x-if="form">
+              <form class="card w-full max-w-md m-0 sm:m-4 rounded-b-none sm:rounded-b-xl space-y-3" @submit.prevent="save()">
+                <h2 class="font-bold text-lg" x-text="form.customer_id ? 'Edit pelanggan' : 'Tambah pelanggan'"></h2>
+                <div><label class="label">Nama</label><input class="input" x-model="form.nama" required></div>
+                <div><label class="label">Nomor WhatsApp</label><input class="input" inputmode="tel" placeholder="08xxxxxxxxxx" x-model="form.no_wa" required></div>
+                <div><label class="label">Alamat</label><input class="input" x-model="form.alamat"></div>
+                <label x-show="$store.app.isOwner" class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" class="w-5 h-5" x-model="form.is_member"> Member (diskon <span x-text="$store.app.data.settings.diskon_member_persen"></span>%)</label>
+                <div class="flex gap-2 pt-1"><button type="button" class="btn btn-ghost flex-1" @click="form = null">Batal</button><button class="btn btn-primary flex-1">Simpan</button></div>
+              </form>
+            </template>
+          </div>
+        </section>
+
+        <!-- ============ MASTER (OWNER) ============ -->
+        <section x-show="$store.app.route === 'master' && $store.app.isOwner" x-data="masterView" class="space-y-3">
+          <h1 class="text-lg font-bold">Master Data</h1>
+          <div class="flex gap-1 overflow-x-auto bg-white rounded-xl p-1">
+            <button class="tabbtn" :class="tab === 'items' && 'active'" @click="tab = 'items'">Barang</button>
+            <button class="tabbtn" :class="tab === 'categories' && 'active'" @click="tab = 'categories'">Kategori</button>
+            <button class="tabbtn" :class="tab === 'branches' && 'active'" @click="tab = 'branches'">Cabang</button>
+            <button class="tabbtn" :class="tab === 'users' && 'active'" @click="tab = 'users'">User</button>
+            <button class="tabbtn" :class="tab === 'settings' && 'active'" @click="tab = 'settings'">Setting</button>
+          </div>
+
+          <template x-if="tab !== 'settings'">
+            <div class="space-y-2">
+              <button class="btn btn-primary w-full" @click="add()">+ Tambah</button>
+              <template x-for="row in list()" :key="tab + ':' + row[idKey()]">
+                <button class="card w-full text-left flex items-center gap-3" @click="edit(row)" :class="!aktif(row.aktif) && 'opacity-50'">
+                  <div class="flex-1 min-w-0">
+                    <div class="font-semibold truncate" x-text="row.nama"></div>
+                    <div class="text-xs text-slate-500 truncate">
+                      <template x-if="tab === 'items'"><span x-text="catName(row.category_id) + ' · ' + row.satuan + ' · ' + $store.app.rupiah(row.harga_standar) + ' / ' + $store.app.rupiah(row.harga_express) + ' (exp)'"></span></template>
+                      <template x-if="tab === 'branches'"><span x-text="row.kode_nota + ' · ' + (row.alamat || '-') + ' · struk ' + row.lebar_struk + 'mm'"></span></template>
+                      <template x-if="tab === 'users'"><span x-text="row.username + ' · ' + row.role + ' · ' + $store.app.branchName(row.branch_id)"></span></template>
+                    </div>
+                  </div>
+                  <span x-show="!aktif(row.aktif)" class="chip bg-slate-200">Nonaktif</span>
+                </button>
+              </template>
+              <p x-show="!list().length" class="text-center text-sm text-slate-500 py-6">Belum ada data</p>
+            </div>
+          </template>
+
+          <template x-if="tab === 'settings'">
+            <form class="card space-y-3" @submit.prevent="saveSettings()">
+              <div><label class="label">Nama usaha</label><input class="input" x-model="settings.nama_usaha"></div>
+              <div><label class="label">Alamat pusat</label><input class="input" x-model="settings.alamat_pusat"></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="label">Terlambat diambil (hari)</label><input class="input" inputmode="numeric" x-model="settings.batas_hari_terlambat"></div>
+                <div><label class="label">Diskon member (%)</label><input class="input" inputmode="decimal" x-model="settings.diskon_member_persen"></div>
+              </div>
+              <div><label class="label">Footer nota</label><textarea class="input" rows="2" x-model="settings.footer_nota"></textarea></div>
+              <div><label class="label">ID folder Google Drive untuk PDF (opsional)</label><input class="input" x-model="settings.drive_folder_id"></div>
+              <button class="btn btn-primary w-full">Simpan setting</button>
+            </form>
+          </template>
+
+          <!-- Form tambah/edit -->
+          <div x-cloak x-show="form" class="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
+            <template x-if="form">
+              <form class="card w-full max-w-md m-0 sm:m-4 rounded-b-none sm:rounded-b-xl space-y-3 max-h-[90vh] overflow-y-auto" @submit.prevent="save()">
+                <h2 class="font-bold text-lg" x-text="(form[idKey()] ? 'Edit ' : 'Tambah ') + {items:'Barang',categories:'Kategori',branches:'Cabang',users:'User'}[tab]"></h2>
+
+                <template x-if="tab === 'items'"><div class="space-y-3">
+                  <div><label class="label">Kategori</label>
+                    <select class="input" x-model="form.category_id" required><option value="">Pilih kategori</option>
+                      <template x-for="c in $store.app.data.categories" :key="c.category_id"><option :value="c.category_id" x-text="c.nama" :selected="c.category_id === form.category_id"></option></template>
+                    </select></div>
+                  <div><label class="label">Nama barang / layanan</label><input class="input" x-model="form.nama" required></div>
+                  <div><label class="label">Satuan</label>
+                    <select class="input" x-model="form.satuan"><option value="KG">Kg</option><option value="METER">Meter (panjang × lebar)</option><option value="PCS">Pcs / satuan</option></select></div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div><label class="label">Harga standar</label><input class="input" inputmode="numeric" x-model="form.harga_standar" required></div>
+                    <div><label class="label">Harga express</label><input class="input" inputmode="numeric" x-model="form.harga_express" required></div>
+                    <div><label class="label">Est. standar (hari)</label><input class="input" inputmode="numeric" x-model="form.est_hari_standar"></div>
+                    <div><label class="label">Est. express (hari)</label><input class="input" inputmode="numeric" x-model="form.est_hari_express"></div>
+                  </div>
+                  <p class="text-xs text-slate-500" x-show="form.satuan === 'METER'">Harga per m² (panjang × lebar).</p>
+                </div></template>
+
+                <template x-if="tab === 'categories'"><div><label class="label">Nama kategori</label><input class="input" x-model="form.nama" required></div></template>
+
+                <template x-if="tab === 'branches'"><div class="space-y-3">
+                  <div><label class="label">Nama cabang</label><input class="input" x-model="form.nama" required></div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div><label class="label">Kode nota</label><input class="input uppercase" x-model="form.kode_nota" maxlength="6" required></div>
+                    <div><label class="label">Lebar struk</label><select class="input" x-model.number="form.lebar_struk"><option :value="58">58 mm</option><option :value="80">80 mm</option></select></div>
+                  </div>
+                  <div><label class="label">Alamat</label><input class="input" x-model="form.alamat"></div>
+                  <div><label class="label">Telepon</label><input class="input" inputmode="tel" x-model="form.telp"></div>
+                </div></template>
+
+                <template x-if="tab === 'users'"><div class="space-y-3">
+                  <div><label class="label">Nama</label><input class="input" x-model="form.nama" required></div>
+                  <div><label class="label">Username</label><input class="input" x-model="form.username" autocapitalize="none" required></div>
+                  <div><label class="label" x-text="form.user_id ? 'Password baru (kosongkan jika tetap)' : 'Password (min. 6)'"></label><input class="input" type="password" x-model="form.password" autocomplete="new-password"></div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div><label class="label">Role</label><select class="input" x-model="form.role"><option value="KASIR">Kasir</option><option value="OWNER">Owner</option></select></div>
+                    <div><label class="label">Cabang</label><select class="input" x-model="form.branch_id" required><option value="">Pilih</option>
+                      <template x-for="b in $store.app.data.branches" :key="b.branch_id"><option :value="b.branch_id" x-text="b.nama" :selected="b.branch_id === form.branch_id"></option></template></select></div>
+                  </div>
+                </div></template>
+
+                <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" class="w-5 h-5" :checked="aktif(form.aktif)" @change="form.aktif = $event.target.checked"> Aktif</label>
+                <div class="flex gap-2 pt-1"><button type="button" class="btn btn-ghost flex-1" @click="form = null">Batal</button><button class="btn btn-primary flex-1">Simpan</button></div>
+              </form>
+            </template>
+          </div>
+        </section>
+      </main>
+
+      <!-- Ganti password -->
+      <div x-data="passwordView" @open-password.window="open = true" x-cloak x-show="open"
+           class="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
+        <form class="card w-full max-w-sm m-4 space-y-3" @submit.prevent="submit" @click.outside="open = false">
+          <h2 class="font-bold text-lg">Ganti password</h2>
+          <div><label class="label">Password lama</label><input class="input" type="password" x-model="old_password" required></div>
+          <div><label class="label">Password baru (min. 6)</label><input class="input" type="password" x-model="new_password" minlength="6" required></div>
+          <div class="flex gap-2"><button type="button" class="btn btn-ghost flex-1" @click="open = false">Batal</button><button class="btn btn-primary flex-1">Simpan</button></div>
+        </form>
+      </div>
+
+      <!-- Navigasi bawah -->
+      <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex" style="padding-bottom: env(safe-area-inset-bottom)">
+        <button class="nav-btn" :class="$store.app.route === 'order' && 'active'" @click="$store.app.go('order')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Order Baru</button>
+        <button class="nav-btn" :class="$store.app.route === 'orders' && 'active'" @click="$store.app.go('orders')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01"/></svg>Daftar</button>
+        <button class="nav-btn" :class="$store.app.route === 'monitoring' && 'active'" @click="$store.app.go('monitoring')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Pantau</button>
+        <button class="nav-btn" :class="$store.app.route === 'customers' && 'active'" @click="$store.app.go('customers')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/></svg>Pelanggan</button>
+        <button class="nav-btn" :class="$store.app.route === 'dashboard' && 'active'" @click="$store.app.go('dashboard')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
+      </nav>
+    </div>
+  </template>
+</body>
+</html>
