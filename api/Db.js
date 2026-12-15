@@ -37,8 +37,14 @@ function dbFind(name, id) {
   return null;
 }
 
+/** Teks diawali = + - @ disimpan dengan apostrof agar tidak dianggap rumus oleh Sheets. */
+function cellIn_(v) {
+  if (v === undefined || v === null) return '';
+  return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+
 function toRow_(name, obj) {
-  return SHEETS[name].map(function (c) { return obj[c] === undefined || obj[c] === null ? '' : obj[c]; });
+  return SHEETS[name].map(function (c) { return cellIn_(obj[c]); });
 }
 
 function strip_(o) {
@@ -63,6 +69,8 @@ function dbInsertMany(name, list) {
   var sh = sheet_(name);
   var objs = list.map(function (x) { var o = strip_(x); if (!o[key]) o[key] = Utilities.getUuid(); return o; });
   var start = Math.max(sh.getLastRow(), 1) + 1;
+  var need = start + objs.length - 1 - sh.getMaxRows();
+  if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
   sh.getRange(start, 1, objs.length, SHEETS[name].length).setValues(objs.map(function (o) { return toRow_(name, o); }));
   delete DB_MEMO_[name];
   return objs;
@@ -72,10 +80,14 @@ function dbUpdate(name, id, patch) {
   var cur = dbFind(name, id);
   if (!cur) throw new Error('Data tidak ditemukan');
   var next = strip_(cur);
+  var sh = sheet_(name);
+  // Tulis hanya sel yang berubah agar tidak menimpa perubahan request lain.
   Object.keys(patch).forEach(function (k) {
-    if (k !== SHEETS[name][0] && SHEETS[name].indexOf(k) >= 0) next[k] = patch[k];
+    var col = SHEETS[name].indexOf(k);
+    if (k === SHEETS[name][0] || col < 0) return;
+    next[k] = patch[k];
+    sh.getRange(cur._row, col + 1).setValues([[cellIn_(patch[k])]]);
   });
-  sheet_(name).getRange(cur._row, 1, 1, SHEETS[name].length).setValues([toRow_(name, next)]);
   delete DB_MEMO_[name];
   return next;
 }
@@ -83,7 +95,7 @@ function dbUpdate(name, id, patch) {
 function withLock(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { dbReset_(); return fn(); } finally { lock.releaseLock(); }
+  try { dbReset_(); return fn(); } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
 }
 
 function getSettings() {

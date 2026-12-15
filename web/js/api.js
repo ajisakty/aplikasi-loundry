@@ -15,7 +15,12 @@ async function api(action, payload) {
     } catch (e) {
       throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet.');
     }
-    const j = await res.json();
+    let j;
+    try {
+      j = await res.json();
+    } catch (e) {
+      throw new Error('Respons server tidak valid. Periksa URL & akses deployment Apps Script (Who has access: Anyone).');
+    }
     if (!j.ok) {
       if (/Sesi habis/.test(j.error)) store.logout(true);
       throw new Error(j.error);

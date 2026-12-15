@@ -25,6 +25,7 @@ var SHEETS = {
 
 /** Kolom yang diformat teks di Sheets. */
 var TEXT_COLS = ['username', 'password_hash', 'salt', 'telp', 'kode_nota', 'no_wa', 'no_nota', 'value',
+  'nama', 'alamat', 'catatan', 'nama_item',
   'tgl_masuk', 'estimasi_selesai', 'tgl_selesai', 'tgl_diambil', 'tgl_bayar', 'waktu', 'created_at'];
 
 var DEFAULT_SETTINGS = {

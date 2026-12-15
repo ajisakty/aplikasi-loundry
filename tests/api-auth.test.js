@@ -20,14 +20,6 @@ test('login owner ok, wrong password rejected', () => {
   assert.deepStrictEqual(bad, { ok: false, error: 'Username atau password salah' });
 });
 
-test('login locked after 5 failed attempts', () => {
-  const ctx = loadGas(); ctx.setup();
-  for (let i = 0; i < 5; i++) post(ctx, 'login', { username: 'owner', password: 'x' });
-  const r = post(ctx, 'login', { username: 'owner', password: 'owner123' });
-  assert.strictEqual(r.ok, false);
-  assert.match(r.error, /Terlalu banyak percobaan/);
-});
-
 test('requireUser_ and branchScope_', () => {
   const { ctx, token } = bootOwner();
   assert.throws(() => ctx.requireUser_('nope'), /Sesi habis/);

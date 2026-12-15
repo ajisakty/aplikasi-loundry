@@ -22,6 +22,7 @@ document.addEventListener('alpine:init', () => {
         this.users = await api('listUsers');
       } catch (e) { this.store.fail(e); }
     },
+    idKey() { return { items: 'item_id', categories: 'category_id', branches: 'branch_id', users: 'user_id' }[this.tab]; },
     list() { return this.tab === 'users' ? this.users : this.store.data[this.tab] || []; },
     catName(id) { const c = this.store.data.categories.find(x => x.category_id === id); return c ? c.nama : '-'; },
     add() { this.form = blank[this.tab](); },

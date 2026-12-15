@@ -9,10 +9,17 @@ function parseNumber(v) {
   return Number(s);
 }
 
+/** Uang: titik = pemisah ribuan ("15.000" -> 15000), koma = desimal. */
+function parseMoney(v) {
+  if (typeof v === 'number') return v;
+  return parseNumber(String(v == null ? '' : v).trim().replace(/\./g, ''));
+}
+
 /** Nomor WA -> format 62xxxxxxxx. */
 function normalizeWa(s) {
   var d = String(s == null ? '' : s).replace(/\D/g, '');
-  if (d.indexOf('62') === 0) { /* sudah benar */ }
+  if (d.indexOf('620') === 0) d = '62' + d.slice(3);
+  else if (d.indexOf('62') === 0) { /* sudah benar */ }
   else if (d.indexOf('0') === 0) d = '62' + d.slice(1);
   else if (d.indexOf('8') === 0) d = '62' + d;
   if (d.length < 10 || d.length > 15) throw new Error('Nomor WA tidak valid');
@@ -55,5 +62,5 @@ function numId(n) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseNumber, normalizeWa, formatRupiah, dateKey, dateIso, dateTimeId, dateId, numId };
+  module.exports = { parseMoney, parseNumber, normalizeWa, formatRupiah, dateKey, dateIso, dateTimeId, dateId, numId };
 }

@@ -8,15 +8,18 @@ const vm = require('vm');
 const crypto = require('crypto');
 
 class Sheet {
-  constructor(name) { this.name = name; this.data = []; }
+  constructor(name) { this.name = name; this.data = []; this.maxRows = 1000; }
   getName() { return this.name; }
-  getDataRange() { return { getValues: () => (this.data.length ? this.data.map(r => r.slice()) : [['']]) }; }
+  getDataRange() { return { getValues: () => (this.data.length ? this.data.map(r => r.map(Sheet.read)) : [['']]) }; }
   getLastRow() { return this.data.length; }
-  getMaxRows() { return 1000; }
-  appendRow(r) { this.data.push(r.slice()); return this; }
+  getMaxRows() { return this.maxRows; }
+  insertRowsAfter(after, n) { this.maxRows += n; return this; }
+  static read(v) { return typeof v === 'string' && v[0] === "'" ? v.slice(1) : v; }
+  appendRow(r) { this.data.push(r.slice()); if (this.data.length > this.maxRows) this.maxRows = this.data.length; return this; }
   setFrozenRows() { return this; }
   getRange(row, col, nr = 1, nc = 1) {
     const self = this;
+    if (row + nr - 1 > self.maxRows) throw new Error('Those coordinates are outside the dimensions of the sheet.');
     const range = {
       setValues(vals) {
         for (let i = 0; i < nr; i++) {
@@ -37,6 +40,7 @@ function makeGlobals() {
   const sheets = {};
   const cache = new Map();
   const files = [];
+  const events = [];
   const ss = {
     getSheetByName: n => sheets[n] || null,
     insertSheet: n => (sheets[n] = new Sheet(n)),
@@ -46,17 +50,18 @@ function makeGlobals() {
     timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   }).formatToParts(d).reduce((a, x) => (a[x.type] = x.value, a), {});
   return {
-    __sheets: sheets, __cache: cache, __files: files,
+    __sheets: sheets, __cache: cache, __files: files, __events: events,
     console,
-    SpreadsheetApp: { getActive: () => ss, getActiveSpreadsheet: () => ss },
+    SpreadsheetApp: { getActive: () => ss, getActiveSpreadsheet: () => ss, flush: () => events.push('flush') },
     CacheService: { getScriptCache: () => ({
       get: k => (cache.has(k) ? cache.get(k) : null),
       put: (k, v) => cache.set(k, String(v)),
       remove: k => cache.delete(k)
     }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() { events.push('lock'); }, releaseLock() { events.push('release'); } }) },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
+      sleep: ms => events.push('sleep:' + ms),
       DigestAlgorithm: { SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, s) => Array.from(crypto.createHash(alg).update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)),

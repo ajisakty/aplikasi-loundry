@@ -85,7 +85,7 @@ function apiSaveItem(token, p) {
   requireUser_(token, [ROLES.OWNER]);
   if (!dbFind('Categories', p.category_id)) throw new Error('Kategori tidak ditemukan');
   if (SATUAN.indexOf(p.satuan) < 0) throw new Error('Satuan tidak valid');
-  var hs = parseNumber(p.harga_standar), he = parseNumber(p.harga_express);
+  var hs = parseMoney(p.harga_standar), he = parseMoney(p.harga_express);
   if (!(hs > 0) || !(he > 0)) throw new Error('Harga harus lebih dari 0');
   var es = parseNumber(p.est_hari_standar), ee = parseNumber(p.est_hari_express);
   if (!(es >= 0) || !(ee >= 0)) throw new Error('Estimasi hari tidak valid');

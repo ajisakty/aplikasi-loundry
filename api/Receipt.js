@@ -11,7 +11,7 @@ function esc_(s) {
 }
 
 function row_(left, right, cls) {
-  return '<div class="r' + (cls ? ' ' + cls : '') + '"><span>' + left + '</span><span>' + right + '</span></div>';
+  return '<table class="r' + (cls ? ' ' + cls : '') + '"><tr><td>' + left + '</td><td class="v">' + right + '</td></tr></table>';
 }
 
 /**
@@ -29,11 +29,11 @@ function renderReceipt(data) {
   var lunas = o.status_bayar === 'LUNAS';
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
     '<title>' + esc_(o.no_nota) + '</title><style>' +
-    '@page{size:' + width + 'mm auto;margin:0}' +
+    '@page{margin:0}' +
     '*{box-sizing:border-box}body{margin:0;background:#fff;color:#000}' +
     '.p{width:' + width + 'mm;padding:2mm 3mm;font:' + (width === 80 ? '12px' : '10.5px') + '/1.35 "Courier New",monospace}' +
     '.c{text-align:center}.b{font-weight:bold}.big{font-size:1.25em}hr{border:0;border-top:1px dashed #000;margin:4px 0}' +
-    '.r{display:flex;justify-content:space-between;gap:6px}.r span:last-child{text-align:right;white-space:nowrap}' +
+    '.r{width:100%;border-collapse:collapse}.r td{padding:0;vertical-align:top}.r td.v{text-align:right;white-space:nowrap;padding-left:6px}' +
     '</style></head><body><div class="p">' +
     '<div class="c b big">' + esc_(String(s.nama_usaha || '').toUpperCase()) + '</div>' +
     '<div class="c">' + esc_(b.nama) + '</div>' +

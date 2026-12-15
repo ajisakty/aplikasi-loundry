@@ -20,7 +20,9 @@ function apiLogin(token, p) {
   var cache = CacheService.getScriptCache();
   var failKey = 'fail_' + username;
   var fails = Number(cache.get(failKey) || 0);
-  if (fails >= MAX_FAIL_) throw new Error('Terlalu banyak percobaan, coba lagi 10 menit lagi');
+  // Tidak dikunci (URL API publik: penguncian bisa dipakai untuk mengunci owner).
+  // Setelah beberapa kali gagal, setiap percobaan diperlambat untuk menghambat tebak password.
+  if (fails >= MAX_FAIL_) Utilities.sleep(Math.min(5000, 1000 * (fails - MAX_FAIL_ + 1)));
   var u = dbAll('Users').filter(function (x) { return String(x.username).toLowerCase() === username; })[0];
   if (!u || !isTrue_(u.aktif) || hashPassword(String(p.password || ''), u.salt) !== u.password_hash) {
     cache.put(failKey, String(fails + 1), 600);
