@@ -21,7 +21,9 @@ function getActions_() {
     waLink: apiWaLink,
     listOrders: apiListOrders,
     updateStatus: apiUpdateStatus,
-    payOrder: apiPayOrder
+    payOrder: apiPayOrder,
+    dashboard: apiDashboard,
+    overdue: apiOverdue
   };
 }
 

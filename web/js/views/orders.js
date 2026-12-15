@@ -8,6 +8,7 @@ document.addEventListener('alpine:init', () => {
     get s() { return this.$store.app; },
     init() {
       this.$watch('$store.app.route', r => { if (r === 'orders') this.load(); });
+      window.addEventListener('open-order', e => this.open(e.detail));
       if (this.s.route === 'orders') this.load();
     },
     typed() { clearTimeout(this._t); this._t = setTimeout(() => this.load(), 350); },
