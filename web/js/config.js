@@ -2,4 +2,4 @@
 // Di localhost otomatis memakai server dev (npm run dev).
 window.API_URL = location.hostname === 'localhost'
   ? '/api'
-  : 'PASTE_APPS_SCRIPT_EXEC_URL_HERE';
+  : 'https://script.google.com/macros/s/AKfycbwJdAhutjGdxzc0yB4l7Yso3q0ockIX2f9VvRq0rTbHJccmdk04WucmISuASaSSnY54yg/exec';
