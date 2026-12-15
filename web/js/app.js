@@ -58,12 +58,6 @@ document.addEventListener('alpine:init', () => {
         if (w) w.location.href = url; else location.href = url;
       });
     },
-    sendWa(orderId, event) {
-      return this._openWith(async w => {
-        const url = await api('waLink', { order_id: orderId, event });
-        if (w) w.location.href = url; else location.href = url;
-      });
-    },
     num(v) { const n = Number(String(v ?? '').trim().replace(',', '.')); return String(v ?? '').trim() === '' ? NaN : n; },
     rupiah(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); },
     tanggal(iso) {
@@ -75,6 +69,23 @@ document.addEventListener('alpine:init', () => {
       return new Date(iso).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' });
     }
   });
+
+  /**
+   * Tombol WhatsApp. Link wa.me diambil dulu dari server, lalu ditampilkan sebagai <a href> biasa:
+   * ketukan langsung pada link itulah yang membuat Android membuka aplikasi WhatsApp
+   * (bukan halaman wa.me di browser).
+   * auto = true: siapkan link saat tombol muncul (1 ketukan); false: ketuk "Siapkan" dulu.
+   */
+  Alpine.data('waBtn', (orderId, event, auto) => ({
+    url: '', loading: false,
+    init() { if (auto) this.prep(); },
+    async prep() {
+      this.loading = true;
+      try { this.url = await api('waLink', { order_id: orderId, event }); }
+      catch (e) { Alpine.store('app').fail(e); }
+      finally { this.loading = false; }
+    }
+  }));
 
   if (Alpine.store('app').token) Alpine.store('app').reload();
 });

@@ -100,7 +100,10 @@
                   <div class="text-[10px] text-slate-500 -mt-1">hari</div>
                 </div>
               </div>
-              <button class="btn btn-green w-full text-sm" @click="$store.app.sendWa(r.order.order_id, 'PENGINGAT')">💬 Kirim pengingat WA</button>
+              <div x-data="waBtn(r.order.order_id, 'PENGINGAT', false)">
+                <a x-show="url" :href="url" class="btn btn-green w-full text-sm">💬 Buka WhatsApp (pengingat)</a>
+                <button x-show="!url" class="btn btn-green w-full text-sm" :disabled="loading" @click="prep()" x-text="loading ? 'Menyiapkan pesan…' : '💬 Siapkan pengingat WA'"></button>
+              </div>
             </div>
           </template>
           <div x-show="!rows.length" class="card text-center text-sm text-slate-500 py-8">Tidak ada cucian yang terlambat diambil 🎉</div>
@@ -226,7 +229,12 @@
                 <div class="grid grid-cols-3 gap-2">
                   <button class="btn btn-ghost text-sm" @click="$store.app.printReceipt(detail.order.order_id)">🖨️ Cetak</button>
                   <button class="btn btn-ghost text-sm" @click="$store.app.openPdf(detail.order.order_id)">📄 PDF</button>
-                  <button class="btn btn-green text-sm" :class="justUpdated && 'ring-4 ring-green-300'" @click="$store.app.sendWa(detail.order.order_id, detail.order.status)">💬 WA</button>
+                  <template x-for="k in [detail.order.order_id + ':' + detail.order.status + ':' + detail.order.status_bayar]" :key="k">
+                    <div x-data="waBtn(detail.order.order_id, detail.order.status, justUpdated)" class="flex">
+                      <a x-show="url" :href="url" class="btn btn-green text-sm flex-1" :class="justUpdated && 'ring-4 ring-green-300'">💬 Kirim WA</a>
+                      <button x-show="!url" class="btn btn-green text-sm flex-1" :disabled="loading" @click="prep()" x-text="loading ? 'Menyiapkan…' : '💬 Siapkan WA'"></button>
+                    </div>
+                  </template>
                 </div>
               </div>
             </template>
@@ -252,7 +260,10 @@
               <div class="grid grid-cols-3 gap-2">
                 <button class="btn btn-ghost flex-col text-xs" @click="$store.app.printReceipt(done.order_id)">🖨️<span>Cetak</span></button>
                 <button class="btn btn-ghost flex-col text-xs" @click="$store.app.openPdf(done.order_id)">📄<span>PDF</span></button>
-                <button class="btn btn-green flex-col text-xs" @click="$store.app.sendWa(done.order_id, 'DITERIMA')">💬<span>Kirim WA</span></button>
+                <div x-data="waBtn(done.order_id, 'DITERIMA', true)" class="flex">
+                  <a x-show="url" :href="url" class="btn btn-green flex-col text-xs flex-1">💬<span>Kirim WA</span></a>
+                  <button x-show="!url" class="btn btn-green flex-col text-xs flex-1" :disabled="loading" @click="prep()">💬<span x-text="loading ? 'Menyiapkan…' : 'Siapkan WA'"></span></button>
+                </div>
               </div>
               <button class="btn btn-primary w-full" @click="reset()">Order baru</button>
             </div>
