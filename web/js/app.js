@@ -32,7 +32,7 @@ document.addEventListener('alpine:init', () => {
     },
     fail(e) { this.toast(e && e.message ? e.message : String(e), true); },
     async reload() {
-      if (typeof window.loadBootstrap === 'function') await window.loadBootstrap(this);
+      try { this.data = await api('bootstrap'); } catch (e) { this.fail(e); }
     },
     rupiah(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); },
     tanggal(iso) {

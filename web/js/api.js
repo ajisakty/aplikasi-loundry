@@ -1,7 +1,7 @@
 /** Panggil Apps Script API. text/plain menghindari preflight CORS. */
 async function api(action, payload) {
   const url = window.API_URL || '';
-  if (!/^https:\/\/script\.google\.com\//.test(url)) throw new Error('API_URL belum diatur di js/config.js');
+  if (url !== '/api' && !/^https:\/\/script\.google\.com\//.test(url)) throw new Error('API_URL belum diatur di js/config.js');
   const store = Alpine.store('app');
   store.busy++;
   try {

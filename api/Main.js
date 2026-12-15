@@ -4,7 +4,14 @@ function getActions_() {
   return {
     login: apiLogin,
     logout: apiLogout,
-    changePassword: apiChangePassword
+    changePassword: apiChangePassword,
+    bootstrap: apiBootstrap,
+    listUsers: apiListUsers,
+    saveBranch: apiSaveBranch,
+    saveUser: apiSaveUser,
+    saveCategory: apiSaveCategory,
+    saveItem: apiSaveItem,
+    saveSettings: apiSaveSettings
   };
 }
 
