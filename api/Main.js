@@ -13,7 +13,12 @@ function getActions_() {
     saveItem: apiSaveItem,
     saveSettings: apiSaveSettings,
     searchCustomers: apiSearchCustomers,
-    saveCustomer: apiSaveCustomer
+    saveCustomer: apiSaveCustomer,
+    createOrder: apiCreateOrder,
+    getOrder: apiGetOrder,
+    receiptHtml: apiReceiptHtml,
+    createPdf: apiCreatePdf,
+    waLink: apiWaLink
   };
 }
 

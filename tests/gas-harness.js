@@ -70,6 +70,7 @@ function makeGlobals() {
       createTextOutput: s => ({ content: s, setMimeType() { return this; }, getContent() { return this.content; } })
     },
     HtmlService: {
+      createHtmlOutput: html => ({ getContent: () => html, getAs: () => ({ setName() { return this; }, html }) }),
       createTemplateFromFile: name => {
         const tpl = { evaluate() {
           const html = `<html data-template="${name}">${JSON.stringify(tpl.data || null)}</html>`;

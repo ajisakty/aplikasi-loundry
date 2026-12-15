@@ -28,9 +28,11 @@ function formatRupiah(n) {
 
 function fmtDate_(d, pattern) {
   if (typeof Utilities !== 'undefined') return Utilities.formatDate(d, TZ, pattern);
-  var p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
+  var p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(d).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
-  return pattern === 'yyyyMMdd' ? p.year + p.month + p.day : p.year + '-' + p.month + '-' + p.day;
+  return pattern.replace('yyyy', p.year).replace('MM', p.month).replace('dd', p.day)
+    .replace('HH', p.hour).replace('mm', p.minute);
 }
 
 /** Tanggal WIB 'YYYYMMDD'. */
@@ -39,6 +41,19 @@ function dateKey(d) { return fmtDate_(new Date(d), 'yyyyMMdd'); }
 /** Tanggal WIB 'YYYY-MM-DD'. */
 function dateIso(d) { return fmtDate_(new Date(d), 'yyyy-MM-dd'); }
 
+/** 'dd/MM/yyyy HH:mm' (WIB). */
+function dateTimeId(d) { return fmtDate_(new Date(d), 'dd/MM/yyyy HH:mm'); }
+
+/** 'dd/MM/yyyy' (WIB). */
+function dateId(d) { return fmtDate_(new Date(d), 'dd/MM/yyyy'); }
+
+/** Angka format Indonesia: 2.5 -> '2,5', 10000 -> '10.000'. */
+function numId(n) {
+  var v = Math.round(Number(n) * 100) / 100;
+  var parts = String(Math.abs(v)).split('.');
+  return (v < 0 ? '-' : '') + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (parts[1] ? ',' + parts[1] : '');
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { parseNumber, normalizeWa, formatRupiah, dateKey, dateIso };
+  module.exports = { parseNumber, normalizeWa, formatRupiah, dateKey, dateIso, dateTimeId, dateId, numId };
 }

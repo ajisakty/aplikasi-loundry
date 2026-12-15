@@ -34,6 +34,37 @@ document.addEventListener('alpine:init', () => {
     async reload() {
       try { this.data = await api('bootstrap'); } catch (e) { this.fail(e); }
     },
+    // Buka tab dulu (sinkron, agar tidak diblokir popup blocker), isi setelah API selesai.
+    async _openWith(fn) {
+      const w = window.open('', '_blank');
+      try {
+        await fn(w);
+      } catch (e) {
+        if (w) w.close();
+        this.fail(e);
+      }
+    },
+    printReceipt(orderId) {
+      return this._openWith(async w => {
+        const html = await api('receiptHtml', { order_id: orderId });
+        const auto = '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>';
+        if (!w) throw new Error('Izinkan pop-up untuk mencetak');
+        w.document.open(); w.document.write(html.replace('</body>', auto + '</body>')); w.document.close();
+      });
+    },
+    openPdf(orderId) {
+      return this._openWith(async w => {
+        const url = await api('createPdf', { order_id: orderId });
+        if (w) w.location.href = url; else location.href = url;
+      });
+    },
+    sendWa(orderId, event) {
+      return this._openWith(async w => {
+        const url = await api('waLink', { order_id: orderId, event });
+        if (w) w.location.href = url; else location.href = url;
+      });
+    },
+    num(v) { const n = Number(String(v ?? '').trim().replace(',', '.')); return String(v ?? '').trim() === '' ? NaN : n; },
     rupiah(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); },
     tanggal(iso) {
       if (!iso) return '-';
