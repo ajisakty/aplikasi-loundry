@@ -11,7 +11,9 @@ function getActions_() {
     saveUser: apiSaveUser,
     saveCategory: apiSaveCategory,
     saveItem: apiSaveItem,
-    saveSettings: apiSaveSettings
+    saveSettings: apiSaveSettings,
+    searchCustomers: apiSearchCustomers,
+    saveCustomer: apiSaveCustomer
   };
 }
 

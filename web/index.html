@@ -14,6 +14,7 @@
   <script src="js/app.js"></script>
   <script src="js/views/login.js"></script>
   <script src="js/views/master.js"></script>
+  <script src="js/views/customers.js"></script>
   <!-- VIEW-SCRIPTS -->
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 </head>
@@ -73,6 +74,38 @@
 
       <main class="max-w-2xl mx-auto px-4 py-4">
         <!-- VIEWS -->
+
+        <!-- ============ PELANGGAN ============ -->
+        <section x-show="$store.app.route === 'customers'" x-data="customersView" class="space-y-3">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold flex-1">Pelanggan</h1>
+            <button class="btn btn-primary" @click="add()">+ Tambah</button>
+          </div>
+          <input class="input" placeholder="Cari nama atau nomor WA" x-model="q" @input="typed()">
+          <template x-for="c in rows" :key="c.customer_id">
+            <button class="card w-full text-left flex items-center gap-3" @click="edit(c)">
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold truncate" x-text="c.nama"></div>
+                <div class="text-xs text-slate-500 truncate" x-text="'+' + c.no_wa + (c.alamat ? ' · ' + c.alamat : '')"></div>
+              </div>
+              <span x-show="c.is_member" class="chip bg-amber-100 text-amber-800">Member</span>
+            </button>
+          </template>
+          <p x-show="!rows.length" class="text-center text-sm text-slate-500 py-6">Tidak ada pelanggan</p>
+
+          <div x-cloak x-show="form" class="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
+            <template x-if="form">
+              <form class="card w-full max-w-md m-0 sm:m-4 rounded-b-none sm:rounded-b-xl space-y-3" @submit.prevent="save()">
+                <h2 class="font-bold text-lg" x-text="form.customer_id ? 'Edit pelanggan' : 'Tambah pelanggan'"></h2>
+                <div><label class="label">Nama</label><input class="input" x-model="form.nama" required></div>
+                <div><label class="label">Nomor WhatsApp</label><input class="input" inputmode="tel" placeholder="08xxxxxxxxxx" x-model="form.no_wa" required></div>
+                <div><label class="label">Alamat</label><input class="input" x-model="form.alamat"></div>
+                <label x-show="$store.app.isOwner" class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" class="w-5 h-5" x-model="form.is_member"> Member (diskon <span x-text="$store.app.data.settings.diskon_member_persen"></span>%)</label>
+                <div class="flex gap-2 pt-1"><button type="button" class="btn btn-ghost flex-1" @click="form = null">Batal</button><button class="btn btn-primary flex-1">Simpan</button></div>
+              </form>
+            </template>
+          </div>
+        </section>
 
         <!-- ============ MASTER (OWNER) ============ -->
         <section x-show="$store.app.route === 'master' && $store.app.isOwner" x-data="masterView" class="space-y-3">

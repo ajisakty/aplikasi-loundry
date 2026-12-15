@@ -118,3 +118,27 @@ function bootOwner() {
 }
 
 module.exports = { loadGas, post, bootOwner };
+
+function ok(r) { if (!r.ok) throw new Error(r.error); return r.data; }
+
+/** Owner + 2 cabang + kasir per cabang + 3 barang (KG, METER, PCS). */
+function seedBasic() {
+  const s = bootOwner();
+  const { ctx, token } = s;
+  s.b1 = ctx.dbAll('Branches')[0];
+  s.b2 = ok(post(ctx, 'saveBranch', { nama: 'Cabang 2', kode_nota: 'CB2', lebar_struk: 80 }, token));
+  ok(post(ctx, 'saveUser', { username: 'kasir1', nama: 'Kasir Satu', role: 'KASIR', branch_id: s.b1.branch_id, password: 'kasir123' }, token));
+  ok(post(ctx, 'saveUser', { username: 'kasir2', nama: 'Kasir Dua', role: 'KASIR', branch_id: s.b2.branch_id, password: 'kasir123' }, token));
+  s.k1 = ok(post(ctx, 'login', { username: 'kasir1', password: 'kasir123' })).token;
+  s.k2 = ok(post(ctx, 'login', { username: 'kasir2', password: 'kasir123' })).token;
+  const cat = ok(post(ctx, 'saveCategory', { nama: 'Umum' }, token));
+  const mk = (nama, satuan, hs, he, es, ee) => ok(post(ctx, 'saveItem', { category_id: cat.category_id, nama, satuan,
+    harga_standar: hs, harga_express: he, est_hari_standar: es, est_hari_express: ee }, token));
+  s.kg = mk('Cuci Setrika', 'KG', 7000, 10000, 3, 1);
+  s.meter = mk('Karpet', 'METER', 15000, 20000, 2, 1);
+  s.pcs = mk('Bed Cover', 'PCS', 20000, 30000, 2, 1);
+  return s;
+}
+
+module.exports.ok = ok;
+module.exports.seedBasic = seedBasic;
