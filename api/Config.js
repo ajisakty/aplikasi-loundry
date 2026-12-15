@@ -23,6 +23,10 @@ var SHEETS = {
   StatusLog: ['log_id', 'order_id', 'status', 'user_id', 'waktu']
 };
 
+/** Kolom yang diformat teks di Sheets. */
+var TEXT_COLS = ['username', 'password_hash', 'salt', 'telp', 'kode_nota', 'no_wa', 'no_nota', 'value',
+  'tgl_masuk', 'estimasi_selesai', 'tgl_selesai', 'tgl_diambil', 'tgl_bayar', 'waktu', 'created_at'];
+
 var DEFAULT_SETTINGS = {
   nama_usaha: 'Laundry Kami',
   alamat_pusat: '',
@@ -33,5 +37,5 @@ var DEFAULT_SETTINGS = {
 };
 
 if (typeof module !== 'undefined') {
-  module.exports = { TZ, ROLES, STATUS, SATUAN, LAYANAN, STATUS_BAYAR, METODE, SHEETS, DEFAULT_SETTINGS };
+  module.exports = { TEXT_COLS, TZ, ROLES, STATUS, SATUAN, LAYANAN, STATUS_BAYAR, METODE, SHEETS, DEFAULT_SETTINGS };
 }
