@@ -24,7 +24,20 @@ document.addEventListener('alpine:init', () => {
       try {
         this.pick(await api('saveCustomer', this.newCust));
         this.newCust = null;
-      } catch (e) { this.s.fail(e); }
+      } catch (e) {
+        // Nomor sudah terdaftar: pilih pelanggan yang ada.
+        if (/sudah terdaftar/.test(e.message)) {
+          try {
+            const found = await api('searchCustomers', { q: this.newCust.no_wa });
+            if (found.length) {
+              this.pick(found[0]);
+              this.newCust = null;
+              return this.s.toast('Nomor sudah terdaftar atas nama ' + found[0].nama + ', pelanggan dipilih');
+            }
+          } catch (e2) { /* tampilkan error awal */ }
+        }
+        this.s.fail(e);
+      }
     },
 
     // Barang
@@ -42,10 +55,17 @@ document.addEventListener('alpine:init', () => {
     get diskonPersen() { return this.customer && this.customer.is_member ? Number(this.s.data.settings.diskon_member_persen) || 0 : 0; },
     get diskon() { return Math.round(this.subtotal * this.diskonPersen / 100); },
     get total() { return this.subtotal - this.diskon; },
-    get valid() {
-      return this.customer && this.lines.length && this.lines.every(l => this.qtyOf(l) > 0) &&
-        (!this.bayar_sekarang || this.metode_bayar);
+    /** Daftar hal yang belum diisi (ditampilkan di atas tombol Simpan). */
+    get missing() {
+      const m = [];
+      if (!this.customer) m.push('Pilih atau tambah pelanggan (langkah 1)');
+      if (!this.lines.length) m.push('Tambahkan minimal satu barang (langkah 2)');
+      const kosong = this.lines.filter(l => !(this.qtyOf(l) > 0)).map(l => l.item.nama);
+      if (kosong.length) m.push('Isi berat / jumlah / ukuran untuk: ' + kosong.join(', '));
+      if (this.bayar_sekarang && !this.metode_bayar) m.push('Pilih metode bayar (Tunai / Transfer / QRIS)');
+      return m;
     },
+    get valid() { return this.missing.length === 0; },
     unit(it) { return { KG: 'kg', METER: 'm²', PCS: 'pcs' }[it.satuan]; },
 
     async submit() {

@@ -336,12 +336,12 @@
                     </div>
                     <template x-if="l.item.satuan === 'METER'">
                       <div class="grid grid-cols-2 gap-2">
-                        <div><label class="label">Panjang (m)</label><input class="input" inputmode="decimal" x-model="l.panjang"></div>
-                        <div><label class="label">Lebar (m)</label><input class="input" inputmode="decimal" x-model="l.lebar"></div>
+                        <div><label class="label">Panjang (m)</label><input class="input" :class="!(qtyOf(l) > 0) && 'border-red-400'" inputmode="decimal" placeholder="mis. 2" x-model="l.panjang"></div>
+                        <div><label class="label">Lebar (m)</label><input class="input" :class="!(qtyOf(l) > 0) && 'border-red-400'" inputmode="decimal" placeholder="mis. 1,5" x-model="l.lebar"></div>
                       </div>
                     </template>
                     <template x-if="l.item.satuan !== 'METER'">
-                      <div><label class="label" x-text="l.item.satuan === 'KG' ? 'Berat (kg)' : 'Jumlah (pcs)'"></label><input class="input" inputmode="decimal" x-model="l.qty"></div>
+                      <div><label class="label" x-text="l.item.satuan === 'KG' ? 'Berat (kg)' : 'Jumlah (pcs)'"></label><input class="input" :class="!(qtyOf(l) > 0) && 'border-red-400'" inputmode="decimal" :placeholder="l.item.satuan === 'KG' ? 'mis. 2,5' : 'mis. 1'" x-model="l.qty"></div>
                     </template>
                     <div class="text-right text-sm"><span class="text-slate-500" x-text="$store.app.rupiah(harga(l.item)) + ' × ' + qtyOf(l) + ' ' + unit(l.item) + ' = '"></span><b x-text="$store.app.rupiah(lineTotal(l))"></b></div>
                   </div>
@@ -365,6 +365,10 @@
                   <template x-for="m in ['TUNAI', 'TRANSFER', 'QRIS']" :key="m">
                     <button class="btn text-sm" :class="metode_bayar === m ? 'btn-primary' : 'btn-ghost'" @click="metode_bayar = m" x-text="m"></button>
                   </template>
+                </div>
+                <div x-show="missing.length" class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+                  <div class="font-semibold mb-1">Lengkapi dulu sebelum menyimpan:</div>
+                  <ul class="list-disc pl-5 space-y-0.5"><template x-for="m in missing" :key="m"><li x-text="m"></li></template></ul>
                 </div>
                 <button class="btn btn-primary w-full text-base" :disabled="!valid || $store.app.busy > 0" @click="submit()">Simpan order</button>
               </div>
