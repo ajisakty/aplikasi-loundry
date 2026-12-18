@@ -10,10 +10,14 @@ function apiDashboard(token, p) {
   p = p || {};
   var now = new Date();
   var today = dateIso(now);
-  return summarize(scopedOrders_(u, p.branch_id), {
+  var orders = scopedOrders_(u, p.branch_id);
+  var r = summarize(orders, {
     from: p.from || today.slice(0, 8) + '01', to: p.to || today, now: now,
     batasHari: Number(getSettings().batas_hari_terlambat) || 7
   });
+  // Ringkasan bulanan (income, belum dibayar, pelanggan baru) — dari kolom yang sudah ada, tanpa sheet baru.
+  r.bulanan = summarizeMonths(orders, dbAll('Customers'), { now: now, branchId: branchScope_(u, p.branch_id) });
+  return r;
 }
 
 function apiOverdue(token, p) {

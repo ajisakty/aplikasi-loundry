@@ -11,6 +11,23 @@ test('setup creates all sheets and is idempotent', () => {
   assert.strictEqual(Number(ctx.getSettings().batas_hari_terlambat), 7);
 });
 
+test('setup() rerun on a running app keeps every existing row (no data loss)', () => {
+  const { ctx, token } = bootOwner();
+  const ok = r => { assert.ok(r.ok, r.error); return r.data; };
+  ok(post(ctx, 'saveSettings', { nama_usaha: 'Laundry Asli', diskon_member_persen: 15 }, token));
+  const cat = ok(post(ctx, 'saveCategory', { nama: 'Kiloan' }, token));
+  const it = ok(post(ctx, 'saveItem', { category_id: cat.category_id, nama: 'Cuci', satuan: 'KG', harga_standar: 7000,
+    harga_express: 10000, est_hari_standar: 3, est_hari_express: 1 }, token));
+  const c = ok(post(ctx, 'saveCustomer', { nama: 'Budi', no_wa: '08123456789' }, token));
+  ok(post(ctx, 'createOrder', { customer_id: c.customer_id, layanan: 'STANDAR', lines: [{ item_id: it.item_id, qty: 2 }] }, token));
+  const before = JSON.stringify(Object.fromEntries(Object.entries(ctx.__sheets).map(([n, sh]) => [n, sh.data])));
+  ctx.setup();
+  const after = JSON.stringify(Object.fromEntries(Object.entries(ctx.__sheets).map(([n, sh]) => [n, sh.data])));
+  assert.strictEqual(after, before);
+  ctx.dbReset_();
+  assert.strictEqual(ctx.getSettings().nama_usaha, 'Laundry Asli');
+});
+
 test('login owner ok, wrong password rejected', () => {
   const { ctx, token, user } = bootOwner();
   assert.ok(token);

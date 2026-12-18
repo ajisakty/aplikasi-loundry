@@ -40,3 +40,20 @@ test('dashboard scoped by branch', () => {
   assert.strictEqual(b1.omzet_hari_ini, 20000);
   assert.ok(Array.isArray(all.harian) && all.harian.length >= 1);
 });
+
+test('dashboard bulanan: this month income, unpaid and new customers, scoped by branch', () => {
+  const s = setup();
+  const c3 = ok(post(s.ctx, 'saveCustomer', { nama: 'Tono', no_wa: '08140000000' }, s.k1));
+  ok(post(s.ctx, 'createOrder', { customer_id: c3.customer_id, layanan: 'STANDAR',
+    lines: [{ item_id: s.pcs.item_id, qty: 1 }], bayar_sekarang: false }, s.k1));
+  const all = ok(post(s.ctx, 'dashboard', {}, s.token)).bulanan;
+  assert.strictEqual(all.bulan.length, 13);
+  const cur = all.bulan[12];
+  assert.strictEqual(cur.income, 40000);
+  assert.deepStrictEqual(cur.belum, { jumlah: 1, nominal: 20000 });
+  assert.strictEqual(cur.pelanggan_baru, 3);
+  assert.deepStrictEqual(all.semua, { income: cur.income, belum: cur.belum, pelanggan_baru: cur.pelanggan_baru });
+  // Kasir cabang 2 hanya melihat cabangnya, walau meminta cabang lain.
+  const k2 = ok(post(s.ctx, 'dashboard', { branch_id: s.b1.branch_id }, s.k2)).bulanan.bulan[12];
+  assert.deepStrictEqual(k2, { bulan: cur.bulan, income: 20000, belum: { jumlah: 0, nominal: 0 }, pelanggan_baru: 1 });
+});

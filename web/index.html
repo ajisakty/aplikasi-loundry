@@ -123,6 +123,53 @@
           </div>
           <template x-if="d">
             <div class="space-y-3">
+              <!-- Ringkasan bulanan -->
+              <div class="card space-y-3" x-show="daftarBulan.length">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-semibold">Ringkasan bulan</div>
+                  <select class="input !w-auto" x-model="bulan">
+                    <template x-for="m in pilihanBulan" :key="m.bulan"><option :value="m.bulan" x-text="namaBulan(m.bulan)" :selected="m.bulan === bulan"></option></template>
+                    <option value="ALL">Semua</option>
+                  </select>
+                </div>
+                <template x-if="ringkas">
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="col-span-2 rounded-lg bg-sky-50 p-3">
+                      <div class="text-xs text-slate-500">Income <span x-text="bulan === 'ALL' ? '(semua)' : namaBulan(bulan)"></span></div>
+                      <div class="text-2xl font-bold text-sky-800" x-text="$store.app.rupiah(ringkas.income)"></div>
+                      <template x-if="banding(m => m.income)"><div class="text-xs" :class="warna(banding(m => m.income), true)" x-text="banding(m => m.income).teks + ' vs ' + namaBulan(sebelumnya.bulan, true)"></div></template>
+                    </div>
+                    <div class="rounded-lg bg-red-50 p-3">
+                      <div class="text-xs text-slate-500">Belum dibayar</div>
+                      <div class="text-lg font-bold text-red-600" x-text="$store.app.rupiah(ringkas.belum.nominal)"></div>
+                      <div class="text-xs text-slate-500" x-text="ringkas.belum.jumlah + ' order'"></div>
+                      <template x-if="banding(m => m.belum.nominal)"><div class="text-xs" :class="warna(banding(m => m.belum.nominal), false)" x-text="banding(m => m.belum.nominal).teks + ' vs ' + namaBulan(sebelumnya.bulan, true)"></div></template>
+                    </div>
+                    <div class="rounded-lg bg-green-50 p-3">
+                      <div class="text-xs text-slate-500">Pelanggan baru</div>
+                      <div class="text-lg font-bold text-green-700" x-text="ringkas.pelanggan_baru + ' orang'"></div>
+                      <template x-if="banding(m => m.pelanggan_baru)"><div class="text-xs" :class="warna(banding(m => m.pelanggan_baru), true)" x-text="banding(m => m.pelanggan_baru).teks + ' vs ' + namaBulan(sebelumnya.bulan, true)"></div></template>
+                    </div>
+                  </div>
+                </template>
+                <div class="text-[11px] text-slate-500">Income = order lunas menurut tanggal bayar. Belum dibayar = order masuk di bulan itu yang belum lunas.</div>
+              </div>
+
+              <div class="card" x-show="daftarBulan.length">
+                <div class="font-semibold mb-2">Income bulanan (12 bulan)</div>
+                <div class="overflow-x-auto">
+                  <div class="flex items-end gap-1 h-40 min-w-[320px]">
+                    <template x-for="m in grafikBulanan" :key="m.bulan">
+                      <button class="flex-1 flex flex-col items-center justify-end h-full" @click="bulan = m.bulan" :title="namaBulan(m.bulan) + ': ' + $store.app.rupiah(m.income)">
+                        <div class="text-[9px] text-slate-500" x-show="m.income > 0" x-text="short(m.income)"></div>
+                        <div class="w-full rounded-t" :class="m.bulan === bulan ? 'bg-sky-700' : 'bg-sky-300'" :style="'height:' + Math.max(2, m.income / maxBulanan * 100) + '%'"></div>
+                        <div class="text-[9px] mt-1" :class="m.bulan === bulan ? 'font-bold text-sky-800' : 'text-slate-500'" x-text="namaBulan(m.bulan, true)"></div>
+                      </button>
+                    </template>
+                  </div>
+                </div>
+              </div>
+
               <div class="grid grid-cols-2 gap-3">
                 <div class="card"><div class="text-xs text-slate-500">Omzet hari ini</div><div class="text-lg font-bold" x-text="$store.app.rupiah(d.omzet_hari_ini)"></div></div>
                 <div class="card"><div class="text-xs text-slate-500">Omzet periode</div><div class="text-lg font-bold" x-text="$store.app.rupiah(d.omzet_periode)"></div></div>
