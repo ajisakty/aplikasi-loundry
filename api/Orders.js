@@ -104,7 +104,7 @@ function apiListOrders(token, p) {
 
 function markPaid_(orderId, metode, when) {
   if (METODE.indexOf(metode) < 0) throw new Error('Pilih metode bayar');
-  return dbUpdate('Orders', orderId, { status_bayar: STATUS_BAYAR.LUNAS, metode_bayar: metode, tgl_bayar: when.toISOString(), pdf_url: '' });
+  return dbUpdate('Orders', orderId, { status_bayar: STATUS_BAYAR.LUNAS, metode_bayar: metode, tgl_bayar: when.toISOString() });
 }
 
 function apiUpdateStatus(token, p) {

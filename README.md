@@ -46,18 +46,25 @@ npm test
 2. Master Data (ikon ⚙️): atur Setting (nama usaha, diskon member, batas hari terlambat), Cabang (kode nota, lebar struk 58/80 mm), Kategori, Barang & harga, lalu buat User kasir per cabang.
 3. Di HP: buka situsnya di Chrome → menu ⋮ → **Tambahkan ke layar utama**.
 
-## Cetak struk ke printer thermal (Android)
-1. Pasang aplikasi **RawBT** dari Play Store, sambungkan printer Bluetooth.
-2. Aktifkan RawBT sebagai *print service* (Setelan Android → Pencetakan).
-3. Di aplikasi: tombol **Cetak** membuka struk lalu dialog cetak → pilih printer RawBT.
-4. Izinkan pop-up untuk situs ini jika diminta.
+## Cetak struk ke printer thermal Bluetooth (Android)
+Dialog cetak browser hanya menampilkan printer WiFi, jadi di Android tombol **Cetak** mengirim struk langsung ke aplikasi **RawBT**, lalu RawBT mencetaknya lewat Bluetooth.
+1. Pasang **RawBT** dari Play Store (jika belum ada, tombol Cetak akan membuka Play Store).
+2. Buka RawBT → pilih printer Bluetooth (pairing dulu di Setelan Bluetooth Android) → lakukan tes cetak.
+3. Di aplikasi: tekan **Cetak**. Struk langsung tercetak (lebar 58/80 mm mengikuti setting cabang). Jika Chrome bertanya, pilih buka dengan RawBT.
 
-## PDF nota
-- **Online (Google):** tombol **📄 PDF** membuat file PDF struk di Google Drive (folder `Nota Laundry/YYYY-MM/`, atau folder dari Setting → ID folder Google Drive), bisa dibuka siapa pun yang punya link, lalu membukanya di tab baru. Link yang sama ikut terkirim di pesan WhatsApp. Setelah order dibayar, PDF dibuat ulang agar tertulis LUNAS.
-- **Lokal (`npm run dev`):** tidak ada Google Drive, jadi tombol PDF membuka halaman struk dari server lokal (`/dev-files/...`) dengan isi yang sama. Untuk mendapat file PDF: Print → Save as PDF.
+Di komputer, tombol **Cetak** tetap membuka struk dan dialog cetak browser.
+
+## Invoice PDF
+Tombol **📄 PDF** membuat invoice A4 (kop abu-abu, tabel item minimal 4 baris, total, info pembayaran) langsung di browser
+lalu mengunduhnya sebagai `<no nota>.pdf`, tanpa server dan tanpa Google Drive. File bisa dilampirkan manual ke WhatsApp.
+- Isi **Master Data → Setting → Info pembayaran** (mis. `Nama : BCA a/n ...` / `No Rek : ...`, satu baris per info). Teks ini tampil di invoice yang belum lunas; invoice lunas menampilkan `LUNAS (metode)`.
+- Alamat & telepon cabang tampil di kop bila diisi.
+- Template: `web/js/invoice-pdf.js` (library `web/vendor/jspdf.umd.min.js`, dimuat saat tombol PDF pertama kali ditekan).
 
 ## Kirim WhatsApp
-Tombol **Kirim WA** membuka WhatsApp dengan pesan yang sudah terisi (status, total, link PDF nota). Kasir tinggal menekan kirim. Pengiriman otomatis tanpa kasir butuh API berbayar (mis. Fonnte / WhatsApp Cloud API); pesan dibuat di `api/Notify.js` sehingga mudah dihubungkan nanti.
+Tombol **Kirim WA** membuka WhatsApp dengan pesan teks yang sudah terisi. Pesan untuk status Diterima, Selesai, dan Diambil berisi struk (sama dengan struk thermal, huruf monospace). Kasir tinggal menekan kirim. Pesan disusun di browser (`web/js/wa.js`). Pengiriman otomatis tanpa kasir butuh API berbayar (mis. Fonnte / WhatsApp Cloud API).
+
+> Versi lama membuat PDF di Google Drive (folder `Nota Laundry`). Aplikasi tidak lagi memakai Drive dan izin Drive sudah dicabut; folder lama boleh dihapus manual.
 
 ## Update aplikasi
 - API: `clasp push`, lalu `clasp update-deployment <deploymentId>` (ID dari `clasp list-deployments`) agar URL `/exec` tetap sama.
@@ -65,9 +72,10 @@ Tombol **Kirim WA** membuka WhatsApp dengan pesan yang sudah terisi (status, tot
 
 ## Struktur
 ```
-api/        Kode Apps Script (Config, Util, Pricing, Rules, Notify, Receipt, Aggregate = logika murni;
+api/        Kode Apps Script (Config, Util, Pricing, Rules, Receipt, Aggregate = logika murni;
             Db, Auth, Setup, Master, Customers, Orders, Invoice, Dashboard, Main = server)
-web/        Frontend statis (Alpine.js + Tailwind)
+web/        Frontend statis (Alpine.js + Tailwind); escpos.js = struk thermal & teks WA, wa.js = pesan WA,
+            invoice-pdf.js = invoice PDF A4, vendor/ = jsPDF
 tests/      Tes Node (node --test) + mock Apps Script
 dev/        Server lokal untuk mencoba tanpa Google
 docs/       Desain dan rencana

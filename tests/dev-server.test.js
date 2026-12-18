@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { start } = require('../dev/server.js');
 
-test('dev server: PDF link from createPdf opens the receipt', async () => {
+test('dev server: API works, serves the app and the vendored PDF library', async () => {
   const server = await start(0, { quiet: true });
   const base = 'http://localhost:' + server.address().port;
   const call = async (action, payload, token) => {
@@ -18,13 +18,13 @@ test('dev server: PDF link from createPdf opens the receipt', async () => {
     const cust = await call('saveCustomer', { nama: 'Budi', no_wa: '08123456789' }, token);
     const { order } = await call('createOrder', { customer_id: cust.customer_id, layanan: 'STANDAR',
       lines: [{ item_id: item.item_id, qty: 2 }], bayar_sekarang: false }, token);
-    const url = await call('createPdf', { order_id: order.order_id }, token);
-    assert.match(url, /^\/dev-files\//);
-    const res = await fetch(base + url);
-    assert.strictEqual(res.status, 200);
-    assert.match(res.headers.get('content-type'), /text\/html/);
-    assert.ok((await res.text()).includes(order.no_nota));
-    assert.strictEqual((await fetch(base + '/dev-files/nope')).status, 404);
+    assert.ok((await call('receiptHtml', { order_id: order.order_id }, token)).includes(order.no_nota));
+    const page = await (await fetch(base + '/')).text();
+    for (const js of ['js/escpos.js', 'js/wa.js', 'js/invoice-pdf.js']) assert.ok(page.includes(js), 'missing ' + js);
+    const lib = await fetch(base + '/vendor/jspdf.umd.min.js');
+    assert.strictEqual(lib.status, 200);
+    assert.match(lib.headers.get('content-type'), /javascript/);
+    assert.strictEqual((await fetch(base + '/dev-files/x')).status, 404);
   } finally {
     server.close();
   }

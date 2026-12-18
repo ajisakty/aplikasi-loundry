@@ -34,7 +34,7 @@ var DEFAULT_SETTINGS = {
   batas_hari_terlambat: 7,
   diskon_member_persen: 10,
   footer_nota: 'Terima kasih. Cucian tidak diambil > 30 hari di luar tanggung jawab kami.',
-  drive_folder_id: ''
+  info_pembayaran: ''
 };
 
 if (typeof module !== 'undefined') {

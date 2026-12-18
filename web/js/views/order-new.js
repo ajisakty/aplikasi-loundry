@@ -66,6 +66,12 @@ document.addEventListener('alpine:init', () => {
       return m;
     },
     get valid() { return this.missing.length === 0; },
+    /** Data struk order yang baru disimpan (untuk cetak Bluetooth tanpa panggil server lagi). */
+    doneReceipt() {
+      const d = this.done;
+      return { order: d, items: d.items || [], customer: d.customer, kasir: this.s.user ? this.s.user.nama : '-',
+        branch: this.s.data.branches.find(b => b.branch_id === d.branch_id) || {} };
+    },
     unit(it) { return { KG: 'kg', METER: 'm²', PCS: 'pcs' }[it.satuan]; },
 
     async submit() {
@@ -75,7 +81,7 @@ document.addEventListener('alpine:init', () => {
           lines: this.lines.map(l => ({ item_id: l.item.item_id, qty: l.qty, panjang: l.panjang, lebar: l.lebar })),
           bayar_sekarang: this.bayar_sekarang, metode_bayar: this.metode_bayar, catatan: this.catatan
         });
-        this.done = { ...r.order, customer: this.customer };
+        this.done = { ...r.order, customer: this.customer, items: r.items };
         window.scrollTo(0, 0);
       } catch (e) { this.s.fail(e); }
     }

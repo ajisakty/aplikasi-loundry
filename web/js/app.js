@@ -44,6 +44,12 @@ document.addEventListener('alpine:init', () => {
         this.fail(e);
       }
     },
+    // Android: kirim struk ESC/POS ke RawBT -> printer thermal Bluetooth (dialog cetak browser tidak melihat printer Bluetooth).
+    isAndroid: /Android/i.test(navigator.userAgent),
+    btPrintUrl(full) {
+      return rawbtUrl({ settings: this.data.settings, branch: full.branch, kasir: full.kasir,
+        customer: full.customer, order: full.order, items: full.items });
+    },
     printReceipt(orderId) {
       return this._openWith(async w => {
         const html = await api('receiptHtml', { order_id: orderId });
@@ -52,11 +58,23 @@ document.addEventListener('alpine:init', () => {
         w.document.open(); w.document.write(html.replace('</body>', auto + '</body>')); w.document.close();
       });
     },
-    openPdf(orderId) {
-      return this._openWith(async w => {
-        const url = await api('createPdf', { order_id: orderId });
-        if (w) w.location.href = url; else location.href = url;
-      });
+    /** Invoice PDF A4 dibuat di browser lalu diunduh (tanpa Google Drive). full = {order, items, customer, branch, kasir}. */
+    async downloadPdf(full) {
+      this.busy++;
+      try {
+        await downloadInvoice({ settings: this.data.settings, branch: full.branch, kasir: full.kasir,
+          customer: full.customer, order: full.order, items: full.items });
+      } catch (e) { this.fail(e); }
+      finally { this.busy--; }
+    },
+    // Link WhatsApp disusun langsung di browser; ditampilkan sebagai <a href> agar ketukan membuka aplikasi WhatsApp.
+    waOrderUrl(full, event) { return waOrderUrl(full, event, this.data.settings); },
+    waReminderUrl(r) {
+      const o = r.order;
+      return waUrl(o.customer_wa, buildWaMessage('PENGINGAT', {
+        nama_usaha: this.data.settings.nama_usaha || '', cabang: o.branch_nama, nama: o.customer_nama,
+        no_nota: o.no_nota, total: o.total, status_bayar: o.status_bayar, hari_terlambat: r.hari_terlambat
+      }));
     },
     num(v) { const n = Number(String(v ?? '').trim().replace(',', '.')); return String(v ?? '').trim() === '' ? NaN : n; },
     rupiah(n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); },
@@ -69,23 +87,6 @@ document.addEventListener('alpine:init', () => {
       return new Date(iso).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' });
     }
   });
-
-  /**
-   * Tombol WhatsApp. Link wa.me diambil dulu dari server, lalu ditampilkan sebagai <a href> biasa:
-   * ketukan langsung pada link itulah yang membuat Android membuka aplikasi WhatsApp
-   * (bukan halaman wa.me di browser).
-   * auto = true: siapkan link saat tombol muncul (1 ketukan); false: ketuk "Siapkan" dulu.
-   */
-  Alpine.data('waBtn', (orderId, event, auto) => ({
-    url: '', loading: false,
-    init() { if (auto) this.prep(); },
-    async prep() {
-      this.loading = true;
-      try { this.url = await api('waLink', { order_id: orderId, event }); }
-      catch (e) { Alpine.store('app').fail(e); }
-      finally { this.loading = false; }
-    }
-  }));
 
   if (Alpine.store('app').token) Alpine.store('app').reload();
 });

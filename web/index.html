@@ -11,6 +11,9 @@
   <link rel="stylesheet" href="css/app.css">
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/escpos.js"></script>
+  <script src="js/wa.js"></script>
+  <script src="js/invoice-pdf.js"></script>
   <script src="js/app.js"></script>
   <script src="js/views/login.js"></script>
   <script src="js/views/master.js"></script>
@@ -100,10 +103,7 @@
                   <div class="text-[10px] text-slate-500 -mt-1">hari</div>
                 </div>
               </div>
-              <div x-data="waBtn(r.order.order_id, 'PENGINGAT', false)">
-                <a x-show="url" :href="url" class="btn btn-green w-full text-sm">💬 Buka WhatsApp (pengingat)</a>
-                <button x-show="!url" class="btn btn-green w-full text-sm" :disabled="loading" @click="prep()" x-text="loading ? 'Menyiapkan pesan…' : '💬 Siapkan pengingat WA'"></button>
-              </div>
+              <a :href="$store.app.waReminderUrl(r)" class="btn btn-green w-full text-sm">💬 Buka WhatsApp (pengingat)</a>
             </div>
           </template>
           <div x-show="!rows.length" class="card text-center text-sm text-slate-500 py-8">Tidak ada cucian yang terlambat diambil 🎉</div>
@@ -227,14 +227,10 @@
                         @click="advance()" x-text="'Tandai ' + LABEL[next(detail.order)] + (needsPay() ? ' & bayar' : '')"></button>
 
                 <div class="grid grid-cols-3 gap-2">
-                  <button class="btn btn-ghost text-sm" @click="$store.app.printReceipt(detail.order.order_id)">🖨️ Cetak</button>
-                  <button class="btn btn-ghost text-sm" @click="$store.app.openPdf(detail.order.order_id)">📄 PDF</button>
-                  <template x-for="k in [detail.order.order_id + ':' + detail.order.status + ':' + detail.order.status_bayar]" :key="k">
-                    <div x-data="waBtn(detail.order.order_id, detail.order.status, justUpdated)" class="flex">
-                      <a x-show="url" :href="url" class="btn btn-green text-sm flex-1" :class="justUpdated && 'ring-4 ring-green-300'">💬 Kirim WA</a>
-                      <button x-show="!url" class="btn btn-green text-sm flex-1" :disabled="loading" @click="prep()" x-text="loading ? 'Menyiapkan…' : '💬 Siapkan WA'"></button>
-                    </div>
-                  </template>
+                  <a x-show="$store.app.isAndroid" class="btn btn-ghost text-sm" :href="$store.app.btPrintUrl(detail)">🖨️ Cetak</a>
+                  <button x-show="!$store.app.isAndroid" class="btn btn-ghost text-sm" @click="$store.app.printReceipt(detail.order.order_id)">🖨️ Cetak</button>
+                  <button class="btn btn-ghost text-sm" @click="$store.app.downloadPdf(detail)">📄 PDF</button>
+                  <a class="btn btn-green text-sm" :class="justUpdated && 'ring-4 ring-green-300'" :href="$store.app.waOrderUrl(detail, detail.order.status)">💬 Kirim WA</a>
                 </div>
               </div>
             </template>
@@ -258,12 +254,10 @@
                 <span class="chip" :class="'pay-' + done.status_bayar" x-text="done.status_bayar === 'LUNAS' ? 'Lunas' : 'Belum lunas'"></span>
               </div>
               <div class="grid grid-cols-3 gap-2">
-                <button class="btn btn-ghost flex-col text-xs" @click="$store.app.printReceipt(done.order_id)">🖨️<span>Cetak</span></button>
-                <button class="btn btn-ghost flex-col text-xs" @click="$store.app.openPdf(done.order_id)">📄<span>PDF</span></button>
-                <div x-data="waBtn(done.order_id, 'DITERIMA', true)" class="flex">
-                  <a x-show="url" :href="url" class="btn btn-green flex-col text-xs flex-1">💬<span>Kirim WA</span></a>
-                  <button x-show="!url" class="btn btn-green flex-col text-xs flex-1" :disabled="loading" @click="prep()">💬<span x-text="loading ? 'Menyiapkan…' : 'Siapkan WA'"></span></button>
-                </div>
+                <a x-show="$store.app.isAndroid" class="btn btn-ghost flex-col text-xs" :href="$store.app.btPrintUrl(doneReceipt())">🖨️<span>Cetak</span></a>
+                <button x-show="!$store.app.isAndroid" class="btn btn-ghost flex-col text-xs" @click="$store.app.printReceipt(done.order_id)">🖨️<span>Cetak</span></button>
+                <button class="btn btn-ghost flex-col text-xs" @click="$store.app.downloadPdf(doneReceipt())">📄<span>PDF</span></button>
+                <a class="btn btn-green flex-col text-xs" :href="$store.app.waOrderUrl(doneReceipt(), 'DITERIMA')">💬<span>Kirim WA</span></a>
               </div>
               <button class="btn btn-primary w-full" @click="reset()">Order baru</button>
             </div>
@@ -459,7 +453,7 @@
                 <div><label class="label">Diskon member (%)</label><input class="input" inputmode="decimal" x-model="settings.diskon_member_persen"></div>
               </div>
               <div><label class="label">Footer nota</label><textarea class="input" rows="2" x-model="settings.footer_nota"></textarea></div>
-              <div><label class="label">ID folder Google Drive untuk PDF (opsional)</label><input class="input" x-model="settings.drive_folder_id"></div>
+              <div><label class="label">Info pembayaran (tampil di invoice PDF bila belum lunas)</label><textarea class="input" rows="3" placeholder="Nama : BCA a/n NAMA&#10;No Rek : 1234567890" x-model="settings.info_pembayaran"></textarea></div>
               <button class="btn btn-primary w-full">Simpan setting</button>
             </form>
           </template>

@@ -17,8 +17,6 @@ function getActions_() {
     createOrder: apiCreateOrder,
     getOrder: apiGetOrder,
     receiptHtml: apiReceiptHtml,
-    createPdf: apiCreatePdf,
-    waLink: apiWaLink,
     listOrders: apiListOrders,
     updateStatus: apiUpdateStatus,
     payOrder: apiPayOrder,

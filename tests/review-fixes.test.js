@@ -40,18 +40,8 @@ test('I3: dbUpdate writes only patched cells (no lost update from stale row)', (
   const statusCol = s.ctx.SHEETS.Orders.indexOf('status');
   const row = sh.data.findIndex(r => r[0] === o.order_id);
   sh.data[row][statusCol] = 'PROSES'; // concurrent write by another request
-  s.ctx.dbUpdate('Orders', o.order_id, { pdf_url: 'https://x' });
+  s.ctx.dbUpdate('Orders', o.order_id, { catatan: 'x' });
   assert.strictEqual(sh.data[row][statusCol], 'PROSES');
-});
-
-test('I4: payment invalidates cached PDF', () => {
-  const s = withCust();
-  const o = ok(s.mk()).order;
-  const u1 = ok(post(s.ctx, 'createPdf', { order_id: o.order_id }, s.k1));
-  ok(post(s.ctx, 'payOrder', { order_id: o.order_id, metode_bayar: 'TUNAI' }, s.k1));
-  const u2 = ok(post(s.ctx, 'createPdf', { order_id: o.order_id }, s.k1));
-  assert.notStrictEqual(u1, u2);
-  assert.strictEqual(s.ctx.__files.length, 2);
 });
 
 test('I5: leading formula characters stored as text', () => {

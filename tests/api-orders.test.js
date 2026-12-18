@@ -58,17 +58,12 @@ test('owner chooses branch; price snapshot survives price change', () => {
   assert.strictEqual(post(ctx, 'getOrder', { order_id: r.order.order_id }, k1).error, 'Akses ditolak');
 });
 
-test('receipt html, pdf (cached) and WA link', () => {
+test('receipt html; PDF/WA no longer go through the server (no Google Drive)', () => {
   const { ctx, k1, cust, kg } = setupOrderCtx();
   const r = ok(post(ctx, 'createOrder', { customer_id: cust.customer_id, layanan: 'STANDAR', lines: [{ item_id: kg.item_id, qty: 1 }], bayar_sekarang: false }, k1));
   const id = r.order.order_id;
   assert.ok(ok(post(ctx, 'receiptHtml', { order_id: id }, k1)).includes(r.order.no_nota));
-  const url = ok(post(ctx, 'createPdf', { order_id: id }, k1));
-  assert.ok(url);
-  assert.strictEqual(ok(post(ctx, 'createPdf', { order_id: id }, k1)), url);
-  assert.strictEqual(ctx.__files.length, 1);
-  const wa = ok(post(ctx, 'waLink', { order_id: id, event: 'DITERIMA' }, k1));
-  assert.ok(wa.startsWith('https://wa.me/628123456789?text='));
-  assert.ok(decodeURIComponent(wa).includes(url));
-  assert.match(post(ctx, 'waLink', { order_id: id, event: 'X' }, k1).error, /Event tidak dikenal/);
+  assert.strictEqual(post(ctx, 'createPdf', { order_id: id }, k1).error, 'Aksi tidak dikenal');
+  assert.strictEqual(post(ctx, 'waLink', { order_id: id, event: 'DITERIMA' }, k1).error, 'Aksi tidak dikenal');
+  assert.strictEqual(ctx.__files.length, 0);
 });

@@ -2,7 +2,6 @@
  * Server lokal untuk mencoba aplikasi tanpa Google:
  *   npm run dev  -> http://localhost:8080  (port bisa diganti: PORT=3000 npm run dev)
  * Menyajikan web/ dan menjalankan api/*.js di atas mock Sheets (data hilang saat server mati).
- * "PDF" nota disajikan sebagai halaman HTML di /dev-files/<id> (isi sama dengan PDF di Google Drive).
  */
 const http = require('http');
 const fs = require('fs');
@@ -29,13 +28,6 @@ function start(port, opts = {}) {
         res.end(out.getContent());
       });
       return;
-    }
-    if (url.startsWith('/dev-files/')) {
-      const id = decodeURIComponent(url.slice('/dev-files/'.length));
-      const f = ctx.__files.find(x => x.id === id);
-      if (!f) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(f.blob.html);
     }
     const rel = decodeURIComponent(url).replace(/^\/+/, '') || 'index.html';
     const file = path.join(WEB, rel);
