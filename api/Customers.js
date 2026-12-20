@@ -34,3 +34,14 @@ function apiSaveCustomer(token, p) {
         created_branch_id: u.branch_id, created_at: new Date().toISOString() });
   return customerOut_(saved);
 }
+
+function apiDeleteCustomer(token, p) {
+  requireUser_(token, [ROLES.OWNER]);
+  return withLock(function () {
+    if (!dbFind('Customers', p.customer_id)) throw new Error('Pelanggan tidak ditemukan');
+    var n = dbAll('Orders').filter(function (o) { return o.customer_id === p.customer_id; }).length;
+    if (n) throw new Error('Tidak bisa dihapus: pelanggan punya ' + n + ' order. Pindahkan ordernya ke pelanggan lain lewat Edit order dulu.');
+    dbDelete('Customers', p.customer_id);
+    return true;
+  });
+}

@@ -92,6 +92,21 @@ function dbUpdate(name, id, patch) {
   return next;
 }
 
+/** Hapus baris yang id-nya ada di daftar (dari bawah agar nomor baris tidak bergeser). */
+function dbDeleteWhere(name, pred) {
+  var rows = dbAll(name).filter(pred).map(function (r) { return r._row; }).sort(function (a, b) { return b - a; });
+  var sh = sheet_(name);
+  rows.forEach(function (r) { sh.deleteRow(r); });
+  delete DB_MEMO_[name];
+  return rows.length;
+}
+
+function dbDelete(name, id) {
+  var key = SHEETS[name][0];
+  if (!dbFind(name, id)) throw new Error('Data tidak ditemukan');
+  return dbDeleteWhere(name, function (r) { return String(r[key]) === String(id); });
+}
+
 function withLock(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);

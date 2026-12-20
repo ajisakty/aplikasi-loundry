@@ -279,7 +279,78 @@
                   <button class="btn btn-ghost text-sm" @click="$store.app.downloadPdf(detail)">📄 PDF</button>
                   <a class="btn btn-green text-sm" :class="justUpdated && 'ring-4 ring-green-300'" :href="$store.app.waOrderUrl(detail, detail.order.status)">💬 Kirim WA</a>
                 </div>
+                <div x-show="$store.app.isOwner" class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                  <button class="btn btn-ghost text-sm" @click="startEdit()">✏️ Edit order</button>
+                  <button class="btn btn-ghost text-sm text-red-600" @click="remove()">🗑️ Hapus order</button>
+                </div>
               </div>
+            </template>
+          </div>
+
+          <!-- Edit order (owner) -->
+          <div x-cloak x-show="ed" class="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center">
+            <template x-if="ed">
+              <form class="card w-full max-w-md m-0 sm:m-4 rounded-b-none sm:rounded-b-xl space-y-3 max-h-[92vh] overflow-y-auto" @submit.prevent="saveEdit()">
+                <div class="flex items-start gap-2">
+                  <h2 class="font-bold text-lg flex-1" x-text="'Edit ' + ed.no_nota"></h2>
+                  <button type="button" class="p-1 text-slate-500" @click="ed = null" aria-label="Tutup">✕</button>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="label">Pelanggan</div>
+                  <div class="flex items-center gap-3 bg-sky-50 rounded-lg p-3">
+                    <div class="flex-1 min-w-0">
+                      <div class="font-semibold truncate" x-text="ed.customer.nama"></div>
+                      <div class="text-xs text-slate-500" x-text="'+' + ed.customer.no_wa"></div>
+                    </div>
+                    <span x-show="ed.customer.is_member" class="chip bg-amber-100 text-amber-800">Member</span>
+                  </div>
+                  <input class="input" placeholder="Ganti pelanggan: cari nama / WA" x-model="ed.q" @input="edTyped()">
+                  <template x-for="c in ed.results" :key="c.customer_id">
+                    <button type="button" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 border border-slate-200" @click="edPick(c)">
+                      <span class="font-semibold" x-text="c.nama"></span> <span class="text-xs text-slate-500" x-text="'+' + c.no_wa"></span>
+                    </button>
+                  </template>
+                </div>
+
+                <div class="flex gap-1 bg-slate-100 rounded-xl p-1">
+                  <button type="button" class="tabbtn" :class="ed.layanan === 'STANDAR' && 'active'" @click="ed.layanan = 'STANDAR'">Standar</button>
+                  <button type="button" class="tabbtn" :class="ed.layanan === 'EXPRESS' && 'active'" @click="ed.layanan = 'EXPRESS'">Express</button>
+                </div>
+
+                <template x-for="(l, i) in ed.lines" :key="l.key">
+                  <div class="border border-sky-200 bg-sky-50/50 rounded-lg p-3 space-y-2">
+                    <div class="flex items-center gap-2">
+                      <div class="flex-1 font-semibold text-sm" x-text="l.item.nama"></div>
+                      <button type="button" class="text-red-600 text-sm font-semibold" @click="ed.lines.splice(i, 1)">Hapus</button>
+                    </div>
+                    <template x-if="l.item.satuan === 'METER'">
+                      <div class="grid grid-cols-2 gap-2">
+                        <div><label class="label">Panjang (m)</label><input class="input" :class="!(edQty(l) > 0) && 'border-red-400'" inputmode="decimal" x-model="l.panjang"></div>
+                        <div><label class="label">Lebar (m)</label><input class="input" :class="!(edQty(l) > 0) && 'border-red-400'" inputmode="decimal" x-model="l.lebar"></div>
+                      </div>
+                    </template>
+                    <template x-if="l.item.satuan !== 'METER'">
+                      <div><label class="label" x-text="l.item.satuan === 'KG' ? 'Berat (kg)' : 'Jumlah (pcs)'"></label><input class="input" :class="!(edQty(l) > 0) && 'border-red-400'" inputmode="decimal" x-model="l.qty"></div>
+                    </template>
+                    <div class="text-right text-sm"><span class="text-slate-500" x-text="$store.app.rupiah(edHarga(l)) + ' × ' + edQty(l) + ' ' + unit(l.item) + ' = '"></span><b x-text="$store.app.rupiah(edLine(l))"></b></div>
+                  </div>
+                </template>
+                <select class="input" x-model="ed.add" @change="edAdd()">
+                  <option value="">+ Tambah barang…</option>
+                  <template x-for="it in edItems()" :key="it.item_id"><option :value="it.item_id" x-text="it.nama"></option></template>
+                </select>
+
+                <div><label class="label">Catatan</label><input class="input" x-model="ed.catatan"></div>
+
+                <div class="text-sm space-y-1">
+                  <div class="flex justify-between"><span>Subtotal</span><span x-text="$store.app.rupiah(edSubtotal)"></span></div>
+                  <div class="flex justify-between text-green-700" x-show="edDiskon > 0"><span x-text="'Diskon member ' + edPersen + '%'"></span><span x-text="'-' + $store.app.rupiah(edDiskon)"></span></div>
+                  <div class="flex justify-between text-lg font-bold"><span>Total</span><span x-text="$store.app.rupiah(edSubtotal - edDiskon)"></span></div>
+                </div>
+                <p class="text-xs text-slate-500">No nota, status, dan pembayaran tidak berubah.</p>
+                <div class="flex gap-2"><button type="button" class="btn btn-ghost flex-1" @click="ed = null">Batal</button><button class="btn btn-primary flex-1" :disabled="!edValid || $store.app.busy > 0">Simpan perubahan</button></div>
+              </form>
             </template>
           </div>
         </section>
@@ -455,6 +526,7 @@
                 <div><label class="label">Alamat</label><input class="input" x-model="form.alamat"></div>
                 <label x-show="$store.app.isOwner" class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" class="w-5 h-5" x-model="form.is_member"> Member (diskon <span x-text="$store.app.data.settings.diskon_member_persen"></span>%)</label>
                 <div class="flex gap-2 pt-1"><button type="button" class="btn btn-ghost flex-1" @click="form = null">Batal</button><button class="btn btn-primary flex-1">Simpan</button></div>
+                <button type="button" x-show="form.customer_id && $store.app.isOwner" class="btn btn-ghost w-full text-red-600" @click="remove()">🗑️ Hapus pelanggan</button>
               </form>
             </template>
           </div>
@@ -553,6 +625,7 @@
 
                 <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" class="w-5 h-5" :checked="aktif(form.aktif)" @change="form.aktif = $event.target.checked"> Aktif</label>
                 <div class="flex gap-2 pt-1"><button type="button" class="btn btn-ghost flex-1" @click="form = null">Batal</button><button class="btn btn-primary flex-1">Simpan</button></div>
+                <button type="button" x-show="form[idKey()]" class="btn btn-ghost w-full text-red-600" @click="remove()">🗑️ Hapus</button>
               </form>
             </template>
           </div>

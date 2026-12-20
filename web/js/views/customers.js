@@ -11,6 +11,15 @@ document.addEventListener('alpine:init', () => {
     },
     add() { this.form = { nama: '', no_wa: '', alamat: '', is_member: false }; },
     edit(c) { this.form = { ...c, no_wa: '0' + String(c.no_wa).slice(2) }; },
+    async remove() {
+      if (!confirm('Hapus pelanggan "' + this.form.nama + '"?\nData tidak bisa dikembalikan.')) return;
+      try {
+        await api('deleteCustomer', { customer_id: this.form.customer_id });
+        this.form = null;
+        this.$store.app.toast('Pelanggan dihapus');
+        this.search();
+      } catch (e) { this.$store.app.fail(e); }
+    },
     async save() {
       try {
         await api('saveCustomer', this.form);

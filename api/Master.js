@@ -113,3 +113,54 @@ function apiSaveSettings(token, p) {
   saveSettings_(out);
   return getSettings();
 }
+
+/** Tolak hapus bila data masih dipakai; sarankan nonaktifkan. */
+function refuseIfUsed_(count, what) {
+  if (count) throw new Error('Tidak bisa dihapus: masih dipakai ' + count + ' ' + what + '. Nonaktifkan saja.');
+}
+
+function countWhere_(sheet, field, id) {
+  return dbAll(sheet).filter(function (r) { return String(r[field]) === String(id); }).length;
+}
+
+function apiDeleteBranch(token, p) {
+  requireUser_(token, [ROLES.OWNER]);
+  return withLock(function () {
+    if (!dbFind('Branches', p.branch_id)) throw new Error('Cabang tidak ditemukan');
+    refuseIfUsed_(countWhere_('Orders', 'branch_id', p.branch_id), 'order');
+    refuseIfUsed_(countWhere_('Users', 'branch_id', p.branch_id), 'user');
+    dbDelete('Branches', p.branch_id);
+    return true;
+  });
+}
+
+function apiDeleteUser(token, p) {
+  var me = requireUser_(token, [ROLES.OWNER]);
+  return withLock(function () {
+    if (p.user_id === me.user_id) throw new Error('Tidak bisa menghapus akun sendiri');
+    if (!dbFind('Users', p.user_id)) throw new Error('User tidak ditemukan');
+    refuseIfUsed_(countWhere_('Orders', 'kasir_id', p.user_id), 'order');
+    dbDelete('Users', p.user_id);
+    return true;
+  });
+}
+
+function apiDeleteCategory(token, p) {
+  requireUser_(token, [ROLES.OWNER]);
+  return withLock(function () {
+    if (!dbFind('Categories', p.category_id)) throw new Error('Kategori tidak ditemukan');
+    refuseIfUsed_(countWhere_('Items', 'category_id', p.category_id), 'barang');
+    dbDelete('Categories', p.category_id);
+    return true;
+  });
+}
+
+/** Barang boleh dihapus walau pernah dipakai: baris order menyimpan nama & harga sendiri. */
+function apiDeleteItem(token, p) {
+  requireUser_(token, [ROLES.OWNER]);
+  return withLock(function () {
+    if (!dbFind('Items', p.item_id)) throw new Error('Barang tidak ditemukan');
+    dbDelete('Items', p.item_id);
+    return true;
+  });
+}

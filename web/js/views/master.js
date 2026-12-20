@@ -6,6 +6,8 @@ document.addEventListener('alpine:init', () => {
     items: () => ({ category_id: '', nama: '', satuan: 'KG', harga_standar: '', harga_express: '', est_hari_standar: 3, est_hari_express: 1, aktif: true })
   };
   const action = { branches: 'saveBranch', users: 'saveUser', categories: 'saveCategory', items: 'saveItem' };
+  const delAction = { branches: 'deleteBranch', users: 'deleteUser', categories: 'deleteCategory', items: 'deleteItem' };
+  const label = { branches: 'cabang', users: 'user', categories: 'kategori', items: 'barang' };
 
   Alpine.data('masterView', () => ({
     tab: 'items', users: [], form: null, settings: {},
@@ -32,6 +34,16 @@ document.addEventListener('alpine:init', () => {
         await api(action[this.tab], this.form);
         this.form = null;
         this.store.toast('Tersimpan');
+        await this.refresh();
+      } catch (e) { this.store.fail(e); }
+    },
+    async remove() {
+      const key = this.idKey();
+      if (!confirm('Hapus ' + label[this.tab] + ' "' + this.form.nama + '"?\nData tidak bisa dikembalikan.')) return;
+      try {
+        await api(delAction[this.tab], { [key]: this.form[key] });
+        this.form = null;
+        this.store.toast('Dihapus');
         await this.refresh();
       } catch (e) { this.store.fail(e); }
     },

@@ -17,6 +17,7 @@ class Sheet {
   static read(v) { return typeof v === 'string' && v[0] === "'" ? v.slice(1) : v; }
   appendRow(r) { this.data.push(r.slice()); if (this.data.length > this.maxRows) this.maxRows = this.data.length; return this; }
   setFrozenRows() { return this; }
+  deleteRow(r) { this.data.splice(r - 1, 1); return this; }
   getRange(row, col, nr = 1, nc = 1) {
     const self = this;
     if (row + nr - 1 > self.maxRows) throw new Error('Those coordinates are outside the dimensions of the sheet.');

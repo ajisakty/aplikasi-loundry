@@ -141,3 +141,62 @@ function apiPayOrder(token, p) {
     return orderOut_(markPaid_(o.order_id, p.metode_bayar, new Date()));
   });
 }
+
+/** Hapus order beserta barang & riwayat statusnya (OWNER). */
+function apiDeleteOrder(token, p) {
+  requireUser_(token, [ROLES.OWNER]);
+  return withLock(function () {
+    var o = dbFind('Orders', p.order_id);
+    if (!o) throw new Error('Order tidak ditemukan');
+    dbDeleteWhere('OrderItems', function (i) { return i.order_id === o.order_id; });
+    dbDeleteWhere('StatusLog', function (l) { return l.order_id === o.order_id; });
+    dbDelete('Orders', o.order_id);
+    return true;
+  });
+}
+
+/**
+ * Edit isi order (OWNER): pelanggan, layanan, barang, catatan.
+ * No nota, status, dan pembayaran tetap. Harga & diskon lama dipertahankan
+ * untuk barang/pelanggan yang tidak berubah, agar order lama tidak ikut harga baru.
+ */
+function apiEditOrder(token, p) {
+  requireUser_(token, [ROLES.OWNER]);
+  return withLock(function () {
+    var o = dbFind('Orders', p.order_id);
+    if (!o) throw new Error('Order tidak ditemukan');
+    var cust = dbFind('Customers', p.customer_id);
+    if (!cust) throw new Error('Pelanggan tidak ditemukan');
+    if (LAYANAN.indexOf(p.layanan) < 0) throw new Error('Layanan tidak valid');
+    if (!p.lines || !p.lines.length) throw new Error('Minimal satu barang');
+    var old = {};
+    dbAll('OrderItems').forEach(function (i) { if (i.order_id === o.order_id && !old[i.item_id]) old[i.item_id] = i; });
+    var sameLayanan = p.layanan === o.layanan;
+    var masters = [];
+    var lines = p.lines.map(function (l) {
+      var it = dbFind('Items', l.item_id);
+      var prev = old[l.item_id];
+      if (!prev && (!it || !isTrue_(it.aktif))) throw new Error('Barang tidak ditemukan');
+      var base = it ? strip_(it) : { item_id: prev.item_id, nama: prev.nama_item, satuan: prev.satuan };
+      if (prev) {
+        base.nama = prev.nama_item;
+        base.satuan = prev.satuan;
+        if (sameLayanan || !it) base.harga_standar = base.harga_express = prev.harga_satuan;
+      }
+      if (it) masters.push(it);
+      return calcLine(base, l, p.layanan);
+    });
+    var persen = p.customer_id === o.customer_id ? Number(o.diskon_persen) || 0
+      : (isTrue_(cust.is_member) ? Number(getSettings().diskon_member_persen) || 0 : 0);
+    var tot = calcOrder(lines, persen > 0, persen);
+    var saved = dbUpdate('Orders', o.order_id, {
+      customer_id: cust.customer_id, layanan: p.layanan,
+      estimasi_selesai: masters.length ? estimateDone(o.tgl_masuk, masters, p.layanan).toISOString() : o.estimasi_selesai,
+      subtotal: tot.subtotal, diskon_persen: tot.diskon_persen, diskon_rp: tot.diskon_rp, total: tot.total,
+      catatan: String(p.catatan || '').slice(0, 500)
+    });
+    dbDeleteWhere('OrderItems', function (i) { return i.order_id === o.order_id; });
+    dbInsertMany('OrderItems', lines.map(function (l) { return Object.assign({ order_id: o.order_id }, l); }));
+    return { order: orderOut_(saved) };
+  });
+}
